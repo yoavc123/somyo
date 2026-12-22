@@ -30,6 +30,9 @@ fun LibraryContent(
     categories: List<Category>,
     // KMK -->
     activeCategoryIndex: Int,
+    subcategories: Map<Long, eu.kanade.tachiyomi.ui.library.Subcategories>?,
+    parentItems: (Category) -> List<LibraryItem>,
+    saveSubcategories: (Long, eu.kanade.tachiyomi.ui.library.Subcategories) -> Unit,
     // KMK <--
     searchQuery: String?,
     selection: Set<Long>,
@@ -86,6 +89,18 @@ fun LibraryContent(
                 },
             )
         }
+
+        // KMK -->
+        val parent = categories.getOrNull(pagerState.currentPage)
+        if (parent != null && subcategories != null && selection.isEmpty()) {
+            androidx.compose.runtime.key(parent.id) {
+                SubcategoryBar(
+                    subcategories[parent.id] ?: eu.kanade.tachiyomi.ui.library.Subcategories(),
+                    parentItems(parent),
+                ) { saveSubcategories(parent.id, it) }
+            }
+        }
+        // KMK <--
 
         PullRefresh(
             refreshing = isRefreshing,

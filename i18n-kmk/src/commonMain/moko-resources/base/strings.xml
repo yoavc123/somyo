@@ -244,4 +244,45 @@
     <string name="pref_discord_show_download_button_summary">Displays a button to download the app</string>
     <string name="pref_discord_show_discord_button">Show Discord Button</string>
     <string name="pref_discord_show_discord_button_summary">Displays a button to join the Discord server</string>
+    <!-- KMK start -->
+    <string name="sub_unread">Unread chapters</string>
+    <string name="sub_downloaded">Downloaded</string>
+    <string name="sub_started">Started</string>
+    <string name="sub_bookmarked">Bookmarked</string>
+    <string name="sub_completed">Completed</string>
+    <string name="sub_recent">Chapters fetched in the last 7 days</string>
+    <string name="sub_all">All</string>
+    <string name="sub_new">New subcategory</string>
+    <string name="sub_filter">Filter</string>
+    <string name="sub_sort">Sort</string>
+    <string name="sub_group">Group</string>
+    <string name="sub_members">Membership</string>
+    <string name="sub_name">Subcategory name</string>
+    <string name="sub_duplicate">Name already in use</string>
+    <string name="sub_manual">Manual</string>
+    <string name="sub_smart">Smart</string>
+    <string name="sub_any">Match any rule</string>
+    <string name="sub_every">Match all rules</string>
+    <string name="sub_search">Find a title</string>
+    <string name="sub_include">Include</string>
+    <string name="sub_exclude">Exclude</string>
+    <string name="sub_either">Any</string>
+    <string name="sub_parent">Parent order</string>
+    <string name="sub_title">Title</string>
+    <string name="sub_last">Last read</string>
+    <string name="sub_updated">Latest chapter fetched</string>
+    <string name="sub_added">Date added</string>
+    <string name="sub_none">No grouping</string>
+    <string name="sub_status">Publication status</string>
+    <string name="sub_source">Source</string>
+    <string name="sub_genre">First genre</string>
+    <string name="sub_language">Language</string>
+    <string name="sub_author">Author</string>
+    <string name="sub_reverse">Reverse order ↓</string>
+    <string name="sub_forward">Normal order ↑</string>
+    <string name="sub_confirm">Confirm deletion</string>
+    <string name="sub_delete">Delete subcategory</string>
+    <string name="sub_cancel">Cancel</string>
+    <string name="sub_save">Save</string>
+    <!-- KMK end -->
 </resources>
