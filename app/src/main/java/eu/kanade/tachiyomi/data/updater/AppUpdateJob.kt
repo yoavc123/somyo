@@ -52,6 +52,9 @@ class AppUpdateJob(private val context: Context, workerParams: WorkerParameters)
                 3,
                 TimeUnit.HOURS,
             )
+                // KMK -->
+                .addTag(eu.kanade.tachiyomi.profile.ProfileRuntime.workTag)
+                // KMK <--
                 .addTag(TAG)
                 .setConstraints(constraints)
                 .build()

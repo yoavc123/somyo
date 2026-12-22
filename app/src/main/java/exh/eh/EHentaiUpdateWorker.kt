@@ -276,6 +276,9 @@ class EHentaiUpdateWorker(private val context: Context, workerParams: WorkerPara
         fun launchBackgroundTest(context: Context) {
             context.workManager.enqueue(
                 OneTimeWorkRequestBuilder<EHentaiUpdateWorker>()
+                    // KMK -->
+                    .addTag(eu.kanade.tachiyomi.profile.ProfileRuntime.workTag)
+                    // KMK <--
                     .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
                     .addTag(TAG)
                     .build(),
@@ -316,6 +319,9 @@ class EHentaiUpdateWorker(private val context: Context, workerParams: WorkerPara
                     10,
                     TimeUnit.MINUTES,
                 )
+                    // KMK -->
+                    .addTag(eu.kanade.tachiyomi.profile.ProfileRuntime.workTag)
+                    // KMK <--
                     .addTag(TAG)
                     .setConstraints(constraints)
                     .build()

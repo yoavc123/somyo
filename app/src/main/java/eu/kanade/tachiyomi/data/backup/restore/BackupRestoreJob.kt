@@ -101,6 +101,9 @@ class BackupRestoreJob(private val context: Context, workerParams: WorkerParamet
                 OPTIONS_KEY to options.asBooleanArray(),
             )
             val request = OneTimeWorkRequestBuilder<BackupRestoreJob>()
+                // KMK -->
+                .addTag(eu.kanade.tachiyomi.profile.ProfileRuntime.workTag)
+                // KMK <--
                 .addTag(TAG)
                 .setInputData(inputData)
                 .build()

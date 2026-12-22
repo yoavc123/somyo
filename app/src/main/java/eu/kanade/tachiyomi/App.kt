@@ -7,6 +7,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.SharedPreferences
 import android.os.Build
 import android.webkit.WebView
 import androidx.core.content.ContextCompat
@@ -14,6 +15,8 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import androidx.webkit.ProcessGlobalConfig
+import androidx.webkit.WebViewFeature
 import androidx.work.Configuration
 import androidx.work.WorkManager
 import coil3.ImageLoader
@@ -43,6 +46,7 @@ import eu.kanade.domain.ui.model.setAppCompatDelegateThemeMode
 import eu.kanade.tachiyomi.core.security.PrivacyPreferences
 import eu.kanade.tachiyomi.crash.CrashActivity
 import eu.kanade.tachiyomi.crash.GlobalExceptionHandler
+import eu.kanade.tachiyomi.data.backup.create.BackupCreateJob
 import eu.kanade.tachiyomi.data.coil.BufferedSourceFetcher
 import eu.kanade.tachiyomi.data.coil.MangaCoverFetcher
 import eu.kanade.tachiyomi.data.coil.MangaCoverKeyer
@@ -52,12 +56,14 @@ import eu.kanade.tachiyomi.data.coil.PagePreviewFetcher
 import eu.kanade.tachiyomi.data.coil.PagePreviewKeyer
 import eu.kanade.tachiyomi.data.coil.TachiyomiImageDecoder
 import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
+import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.sync.SyncDataJob
 import eu.kanade.tachiyomi.di.AppModule
 import eu.kanade.tachiyomi.di.PreferenceModule
 import eu.kanade.tachiyomi.di.SYPreferenceModule
 import eu.kanade.tachiyomi.network.NetworkHelper
+import eu.kanade.tachiyomi.profile.ProfileRuntime
 import eu.kanade.tachiyomi.ui.base.delegate.SecureActivityDelegate
 import eu.kanade.tachiyomi.util.CrashLogUtil
 import eu.kanade.tachiyomi.util.system.DeviceUtil
@@ -70,6 +76,7 @@ import eu.kanade.tachiyomi.util.system.isDebugBuildType
 import eu.kanade.tachiyomi.util.system.isPreviewBuildType
 import eu.kanade.tachiyomi.util.system.notify
 import eu.kanade.tachiyomi.util.system.telemetryIncluded
+import exh.eh.EHentaiUpdateWorker
 import exh.log.CrashlyticsPrinter
 import exh.log.EHLogLevel
 import exh.log.EnhancedFilePrinter
@@ -97,11 +104,85 @@ import timber.log.Timber
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
+import java.io.File
 import java.security.Security
 import java.text.SimpleDateFormat
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 
 class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factory {
+
+    // KMK -->
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        if (!ProfileRuntime.processName(base).endsWith(ProfileRuntime.SWITCH_PROCESS)) {
+            ProfileRuntime.initialize(this, ProfileRuntime.processName(base))
+        }
+    }
+
+    private fun profileDirectory(root: File): File {
+        return File(root, "profiles/${ProfileRuntime.id}").apply { mkdirs() }
+    }
+
+    override fun getFilesDir(): File = super.getFilesDir().let { if (ProfileRuntime.isOriginal) it else profileDirectory(it) }
+
+    override fun getCacheDir(): File = super.getCacheDir().let { if (ProfileRuntime.isOriginal) it else profileDirectory(it) }
+
+    override fun getExternalCacheDir(): File? {
+        return super.getExternalCacheDir()?.let { if (ProfileRuntime.isOriginal) it else profileDirectory(it) }
+    }
+
+    override fun getExternalFilesDir(type: String?): File? {
+        return super.getExternalFilesDir(type)?.let { if (ProfileRuntime.isOriginal) it else profileDirectory(it) }
+    }
+
+    // WorkManager supplies an absolute path for its app-wide work database.
+    private fun profileDatabaseName(name: String): String {
+        return if (File(name).isAbsolute) name else ProfileRuntime.namespaced(name)
+    }
+
+    override fun getDatabasePath(name: String): File = super.getDatabasePath(profileDatabaseName(name))
+
+    override fun deleteDatabase(name: String): Boolean = super.deleteDatabase(profileDatabaseName(name))
+
+    private val profilePreferences = ConcurrentHashMap.newKeySet<SharedPreferences>()
+
+    override fun getSharedPreferences(name: String, mode: Int): SharedPreferences {
+        return super.getSharedPreferences(ProfileRuntime.namespaced(name), mode).also { profilePreferences.add(it) }
+    }
+
+    internal fun flushProfilePreferences() {
+        // A synchronous commit waits for earlier apply() writes on the same preference store.
+        profilePreferences.forEach { check(it.edit().commit()) }
+    }
+
+    override fun deleteSharedPreferences(name: String): Boolean {
+        return super.deleteSharedPreferences(ProfileRuntime.namespaced(name))
+    }
+
+    override fun getDir(name: String, mode: Int): File = super.getDir(ProfileRuntime.namespaced(name), mode)
+
+    internal fun deleteProfileData(id: String) {
+        require(id != ProfileRuntime.id && java.util.UUID.fromString(id).toString() == id)
+        val prefix = ProfileRuntime.preferencePrefix(id)
+        val original = baseContext
+        original.databaseList().filter { it.startsWith(prefix) }.forEach { original.deleteDatabase(it) }
+        original.dataDir.resolve("shared_prefs").listFiles().orEmpty()
+            .map { it.name.removeSuffix(".bak").removeSuffix(".xml") }
+            .filter { it.startsWith(prefix) }
+            .distinct()
+            .forEach { original.deleteSharedPreferences(it) }
+        val directories = listOfNotNull(
+            original.filesDir,
+            original.cacheDir,
+            original.externalCacheDir,
+            original.getExternalFilesDir(null),
+        ).map { it.resolve("profiles/$id") } + original.dataDir.listFiles().orEmpty().filter {
+            it.name == "app_webview_${prefix.removeSuffix("_")}" || it.name.startsWith("app_$prefix")
+        }
+        directories.forEach { check(it.deleteRecursively()) }
+    }
+    // KMK <--
 
     private val basePreferences: BasePreferences by injectLazy()
     private val privacyPreferences: PrivacyPreferences by injectLazy()
@@ -111,6 +192,24 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
     @SuppressLint("LaunchActivityFromNotification")
     override fun onCreate() {
         super<Application>.onCreate()
+        // KMK -->
+        val profileProcess = ProfileRuntime.processName(this)
+        if (profileProcess.endsWith(ProfileRuntime.SWITCH_PROCESS)) return
+        val webViewSuffix = when {
+            profileProcess != packageName -> profileProcess
+            !ProfileRuntime.isOriginal -> ProfileRuntime.preferencePrefix(ProfileRuntime.id).removeSuffix("_")
+            else -> null
+        }
+        if (webViewSuffix != null) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                WebView.setDataDirectorySuffix(webViewSuffix)
+            } else if (WebViewFeature.isStartupFeatureSupported(this, WebViewFeature.STARTUP_FEATURE_SET_DATA_DIRECTORY_SUFFIX)) {
+                ProcessGlobalConfig.apply(ProcessGlobalConfig().setDataDirectorySuffix(this, webViewSuffix))
+            } else {
+                check(ProfileRuntime.isOriginal) { "The WebView provider does not support profile storage" }
+            }
+        }
+        // KMK <--
         patchInjekt()
         TelemetryConfig.init(
             applicationContext,
@@ -127,12 +226,6 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         // TLS 1.3 support for Android < 10
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             Security.insertProviderAt(Conscrypt.newProvider(), 1)
-        }
-
-        // Avoid potential crashes
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            val process = getProcessName()
-            if (packageName != process) WebView.setDataDirectorySuffix(process)
         }
 
         Injekt.importModule(PreferenceModule(this))
@@ -227,7 +320,9 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         WidgetManager(Injekt.get(), Injekt.get()).apply { init(scope) }
 
         if (!WorkManager.isInitialized()) {
-            WorkManager.initialize(this, Configuration.Builder().build())
+            // KMK -->
+            WorkManager.initialize(this, Configuration.Builder().setWorkerFactory(ProfileRuntime.workerFactory).build())
+            // KMK <--
         }
         val syncPreferences: SyncPreferences = Injekt.get()
         val syncTriggerOpt = syncPreferences.getSyncTriggerOptions()
@@ -236,6 +331,15 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         }
 
         initializeMigrator()
+
+        // KMK -->
+        if (profileProcess == packageName) {
+            LibraryUpdateJob.setupTask(this)
+            BackupCreateJob.setupTask(this)
+            SyncDataJob.setupTask(this)
+            EHentaiUpdateWorker.scheduleBackground(this)
+        }
+        // KMK <--
     }
 
     private fun initializeMigrator() {

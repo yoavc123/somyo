@@ -61,6 +61,9 @@ class DelayedTrackingUpdateJob(private val context: Context, workerParams: Worke
             )
 
             val request = OneTimeWorkRequestBuilder<DelayedTrackingUpdateJob>()
+                // KMK -->
+                .addTag(eu.kanade.tachiyomi.profile.ProfileRuntime.workTag)
+                // KMK <--
                 .setConstraints(constraints)
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 5, TimeUnit.MINUTES)
                 .addTag(TAG)

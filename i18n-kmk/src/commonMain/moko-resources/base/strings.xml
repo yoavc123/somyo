@@ -244,4 +244,24 @@
     <string name="pref_discord_show_download_button_summary">Displays a button to download the app</string>
     <string name="pref_discord_show_discord_button">Show Discord Button</string>
     <string name="pref_discord_show_discord_button_summary">Displays a button to join the Discord server</string>
+    <!-- KMK -->
+    <string name="profiles_title">Profiles</string>
+    <string name="profile_default_name">Personal</string>
+    <string name="profile_add">Add profile</string>
+    <string name="profile_name">Profile name</string>
+    <string name="profile_active">Active profile</string>
+    <string name="profile_locked">PIN protected</string>
+    <string name="profile_switch">Switch</string>
+    <string name="profile_switch_to">Switch to %1$s</string>
+    <string name="profile_rename">Rename</string>
+    <string name="profile_set_pin">Change PIN</string>
+    <string name="profile_pin">PIN</string>
+    <string name="profile_pin_summary">Use 4 to 12 digits. Leave blank to remove the PIN.</string>
+    <string name="profile_unlock_title">Unlock %1$s</string>
+    <string name="profile_unlock">Unlock</string>
+    <string name="profile_wrong_pin">Incorrect PIN</string>
+    <string name="profile_delete_title">Delete profile?</string>
+    <string name="profile_delete_confirm">Delete %1$s and its app data? Files in a storage folder you selected are kept.</string>
+    <string name="profile_operation_failed">The profile operation failed. Try again.</string>
+    <!-- KMK -->
 </resources>

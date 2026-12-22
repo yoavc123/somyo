@@ -145,6 +145,20 @@ internal object ExtensionLoader {
      *
      * @param context The application context.
      */
+    // KMK -->
+    private fun hiddenSharedExtensions(context: Context) = context.applicationContext
+        .getSharedPreferences("profile_extensions", Context.MODE_PRIVATE)
+
+    fun hideSharedExtension(context: Context, packageName: String) {
+        hiddenSharedExtensions(context).edit().putBoolean(packageName, true).apply()
+    }
+
+    private fun allowsSharedExtension(context: Context, packageName: String): Boolean {
+        return eu.kanade.tachiyomi.profile.ProfileRuntime.isOriginal &&
+            !hiddenSharedExtensions(context).getBoolean(packageName, false)
+    }
+    // KMK <--
+
     fun loadExtensions(context: Context): List<LoadResult> {
         val pkgManager = context.packageManager
 
@@ -156,6 +170,9 @@ internal object ExtensionLoader {
 
         val sharedExtPkgs = installedPkgs
             .asSequence()
+            // KMK -->
+            .filter { allowsSharedExtension(context, it.packageName) }
+            // KMK <--
             .filter { isPackageAnExtension(it) }
             .map { ExtensionInfo(packageInfo = it, isShared = true) }
 
@@ -245,7 +262,9 @@ internal object ExtensionLoader {
 
         val sharedPkg = try {
             context.packageManager.getPackageInfo(pkgName, PACKAGE_FLAGS)
-                .takeIf { isPackageAnExtension(it) }
+                // KMK -->
+                .takeIf { allowsSharedExtension(context, pkgName) && isPackageAnExtension(it) }
+                // KMK <--
                 ?.let {
                     ExtensionInfo(
                         packageInfo = it,

@@ -11,6 +11,7 @@ import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
 import eu.kanade.tachiyomi.data.sync.SyncDataJob
 import eu.kanade.tachiyomi.data.updater.AppUpdateDownloadJob
+import eu.kanade.tachiyomi.profile.ProfileRuntime
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.util.system.cancelNotification
@@ -50,6 +51,14 @@ class NotificationReceiver : BroadcastReceiver() {
     private val downloadManager: DownloadManager by injectLazy()
 
     override fun onReceive(context: Context, intent: Intent) {
+        // KMK -->
+        val owner = intent.getStringExtra(ProfileRuntime.EXTRA_PROFILE)
+        if (owner != null && owner != ProfileRuntime.id) return
+        if (ProfileRuntime.locked) {
+            if (intent.action == ACTION_OPEN_CHAPTER) context.startActivity(ProfileRuntime.mainIntent(context))
+            return
+        }
+        // KMK <--
         when (intent.action) {
             // Dismiss notification
             ACTION_DISMISS_NOTIFICATION -> dismissNotification(context, intent.getIntExtra(EXTRA_NOTIFICATION_ID, -1))
@@ -308,6 +317,9 @@ class NotificationReceiver : BroadcastReceiver() {
          */
         internal fun resumeDownloadsPendingBroadcast(context: Context): PendingIntent {
             val intent = Intent(context, NotificationReceiver::class.java).apply {
+                // KMK -->
+                putExtra(ProfileRuntime.EXTRA_PROFILE, ProfileRuntime.id)
+                // KMK <--
                 action = ACTION_RESUME_DOWNLOADS
             }
             return PendingIntent.getBroadcast(
@@ -326,6 +338,9 @@ class NotificationReceiver : BroadcastReceiver() {
          */
         internal fun pauseDownloadsPendingBroadcast(context: Context): PendingIntent {
             val intent = Intent(context, NotificationReceiver::class.java).apply {
+                // KMK -->
+                putExtra(ProfileRuntime.EXTRA_PROFILE, ProfileRuntime.id)
+                // KMK <--
                 action = ACTION_PAUSE_DOWNLOADS
             }
             return PendingIntent.getBroadcast(
@@ -344,6 +359,9 @@ class NotificationReceiver : BroadcastReceiver() {
          */
         internal fun clearDownloadsPendingBroadcast(context: Context): PendingIntent {
             val intent = Intent(context, NotificationReceiver::class.java).apply {
+                // KMK -->
+                putExtra(ProfileRuntime.EXTRA_PROFILE, ProfileRuntime.id)
+                // KMK <--
                 action = ACTION_CLEAR_DOWNLOADS
             }
             return PendingIntent.getBroadcast(
@@ -363,6 +381,9 @@ class NotificationReceiver : BroadcastReceiver() {
          */
         internal fun dismissNotificationPendingBroadcast(context: Context, notificationId: Int): PendingIntent {
             val intent = Intent(context, NotificationReceiver::class.java).apply {
+                // KMK -->
+                putExtra(ProfileRuntime.EXTRA_PROFILE, ProfileRuntime.id)
+                // KMK <--
                 action = ACTION_DISMISS_NOTIFICATION
                 putExtra(EXTRA_NOTIFICATION_ID, notificationId)
             }
@@ -419,6 +440,9 @@ class NotificationReceiver : BroadcastReceiver() {
          */
         internal fun shareImagePendingBroadcast(context: Context, uri: Uri): PendingIntent {
             val intent = Intent(context, NotificationReceiver::class.java).apply {
+                // KMK -->
+                putExtra(ProfileRuntime.EXTRA_PROFILE, ProfileRuntime.id)
+                // KMK <--
                 action = ACTION_SHARE_IMAGE
                 putExtra(EXTRA_URI, uri.toString())
             }
@@ -456,6 +480,9 @@ class NotificationReceiver : BroadcastReceiver() {
         internal fun openChapterPendingActivity(context: Context, manga: Manga, groupId: Int): PendingIntent {
             val newIntent =
                 Intent(context, MainActivity::class.java).setAction(Constants.SHORTCUT_MANGA)
+                    // KMK -->
+                    .putExtra(ProfileRuntime.EXTRA_PROFILE, ProfileRuntime.id)
+                    // KMK <--
                     .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
                     .putExtra(Constants.MANGA_EXTRA, manga.id)
                     .putExtra("notificationId", manga.id.hashCode())
@@ -481,6 +508,9 @@ class NotificationReceiver : BroadcastReceiver() {
             groupId: Int,
         ): PendingIntent {
             val newIntent = Intent(context, NotificationReceiver::class.java).apply {
+                // KMK -->
+                putExtra(ProfileRuntime.EXTRA_PROFILE, ProfileRuntime.id)
+                // KMK <--
                 action = ACTION_MARK_AS_READ
                 putExtra(EXTRA_CHAPTER_URL, chapters.map { it.url }.toTypedArray())
                 putExtra(EXTRA_MANGA_ID, manga.id)
@@ -508,6 +538,9 @@ class NotificationReceiver : BroadcastReceiver() {
             groupId: Int,
         ): PendingIntent {
             val newIntent = Intent(context, NotificationReceiver::class.java).apply {
+                // KMK -->
+                putExtra(ProfileRuntime.EXTRA_PROFILE, ProfileRuntime.id)
+                // KMK <--
                 action = ACTION_DOWNLOAD_CHAPTER
                 putExtra(EXTRA_CHAPTER_URL, chapters.map { it.url }.toTypedArray())
                 putExtra(EXTRA_MANGA_ID, manga.id)
@@ -530,6 +563,9 @@ class NotificationReceiver : BroadcastReceiver() {
          */
         internal fun openEntryPendingActivity(context: Context, mangaId: Long): PendingIntent {
             val newIntent = Intent(context, MainActivity::class.java).setAction(Constants.SHORTCUT_MANGA)
+                // KMK -->
+                .putExtra(ProfileRuntime.EXTRA_PROFILE, ProfileRuntime.id)
+                // KMK <--
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 .putExtra(Constants.MANGA_EXTRA, mangaId)
                 .putExtra("notificationId", mangaId.hashCode())
@@ -550,6 +586,9 @@ class NotificationReceiver : BroadcastReceiver() {
          */
         internal fun cancelLibraryUpdatePendingBroadcast(context: Context): PendingIntent {
             val intent = Intent(context, NotificationReceiver::class.java).apply {
+                // KMK -->
+                putExtra(ProfileRuntime.EXTRA_PROFILE, ProfileRuntime.id)
+                // KMK <--
                 action = ACTION_CANCEL_LIBRARY_UPDATE
             }
             return PendingIntent.getBroadcast(
@@ -589,6 +628,9 @@ class NotificationReceiver : BroadcastReceiver() {
          */
         internal fun cancelDownloadAppUpdatePendingBroadcast(context: Context): PendingIntent {
             val intent = Intent(context, NotificationReceiver::class.java).apply {
+                // KMK -->
+                putExtra(ProfileRuntime.EXTRA_PROFILE, ProfileRuntime.id)
+                // KMK <--
                 action = ACTION_CANCEL_APP_UPDATE_DOWNLOAD
             }
             return PendingIntent.getBroadcast(
@@ -702,6 +744,9 @@ class NotificationReceiver : BroadcastReceiver() {
          */
         internal fun cancelRestorePendingBroadcast(context: Context, notificationId: Int): PendingIntent {
             val intent = Intent(context, NotificationReceiver::class.java).apply {
+                // KMK -->
+                putExtra(ProfileRuntime.EXTRA_PROFILE, ProfileRuntime.id)
+                // KMK <--
                 action = ACTION_CANCEL_RESTORE
                 putExtra(EXTRA_NOTIFICATION_ID, notificationId)
             }
@@ -722,6 +767,9 @@ class NotificationReceiver : BroadcastReceiver() {
          */
         internal fun cancelSyncPendingBroadcast(context: Context, notificationId: Int): PendingIntent {
             val intent = Intent(context, NotificationReceiver::class.java).apply {
+                // KMK -->
+                putExtra(ProfileRuntime.EXTRA_PROFILE, ProfileRuntime.id)
+                // KMK <--
                 action = ACTION_CANCEL_SYNC
                 putExtra(EXTRA_NOTIFICATION_ID, notificationId)
             }
@@ -742,6 +790,9 @@ class NotificationReceiver : BroadcastReceiver() {
          */
         internal fun stopDiscordRPCService(context: Context): PendingIntent {
             val intent = Intent(context, NotificationReceiver::class.java).apply {
+                // KMK -->
+                putExtra(ProfileRuntime.EXTRA_PROFILE, ProfileRuntime.id)
+                // KMK <--
                 action = ACTION_STOP_DISCORD_RPC
             }
             return PendingIntent.getBroadcast(

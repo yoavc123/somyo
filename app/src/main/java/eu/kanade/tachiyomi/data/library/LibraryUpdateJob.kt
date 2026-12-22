@@ -856,6 +856,9 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                     10,
                     TimeUnit.MINUTES,
                 )
+                    // KMK -->
+                    .addTag(eu.kanade.tachiyomi.profile.ProfileRuntime.workTag)
+                    // KMK <--
                     .addTag(TAG)
                     .addTag(WORK_NAME_AUTO)
                     .setConstraints(constraints)
@@ -915,11 +918,17 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
 
                 // Define the SyncDataJob
                 val syncDataJob = OneTimeWorkRequestBuilder<SyncDataJob>()
+                    // KMK -->
+                    .addTag(eu.kanade.tachiyomi.profile.ProfileRuntime.workTag)
+                    // KMK <--
                     .addTag(SyncDataJob.TAG_MANUAL)
                     .build()
 
                 // Chain SyncDataJob to run before LibraryUpdateJob
                 val libraryUpdateJob = OneTimeWorkRequestBuilder<LibraryUpdateJob>()
+                    // KMK -->
+                    .addTag(eu.kanade.tachiyomi.profile.ProfileRuntime.workTag)
+                    // KMK <--
                     .addTag(TAG)
                     .addTag(WORK_NAME_MANUAL)
                     .setInputData(inputData)
@@ -930,6 +939,9 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                     .enqueue()
             } else {
                 val request = OneTimeWorkRequestBuilder<LibraryUpdateJob>()
+                    // KMK -->
+                    .addTag(eu.kanade.tachiyomi.profile.ProfileRuntime.workTag)
+                    // KMK <--
                     .addTag(TAG)
                     .addTag(WORK_NAME_MANUAL)
                     .setInputData(inputData)
