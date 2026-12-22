@@ -304,5 +304,15 @@
     <string name="sub_delete">Delete subcategory</string>
     <string name="sub_cancel">Cancel</string>
     <string name="sub_save">Save</string>
+    <!-- KMK start -->
+    <string name="reader_switch">Switch profile</string>
+    <string name="reader_ask">Ask on launch</string>
+    <string name="reader_ask_on">Choose a reader when the app opens</string>
+    <string name="reader_ask_off">Open the last used profile</string>
+    <string name="reader_who">Who’s reading?</string>
+    <string name="reader_restart">Switching profiles restarts the app. Each reader has a separate library and reading history.</string>
+    <string name="reader_active">Current</string>
+    <string name="reader_wait">Wait for the current restore, sync or library update to finish before switching profiles.</string>
+    <string name="reader_failed">Could not save profile</string>
     <!-- KMK end -->
 </resources>

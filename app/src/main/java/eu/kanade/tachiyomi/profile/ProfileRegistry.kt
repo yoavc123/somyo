@@ -23,6 +23,7 @@ internal data class ProfileState(
     val active: String = ProfileRegistry.ORIGINAL,
     val previous: String? = null,
     val starting: Boolean = false,
+    val askOnLaunch: Boolean = false,
 )
 
 internal class ProfileRegistry(private val directory: File, private val defaultName: String) {
@@ -33,6 +34,11 @@ internal class ProfileRegistry(private val directory: File, private val defaultN
         Json.decodeFromString<ProfileState>(file.readFully().decodeToString())
     } catch (_: java.io.FileNotFoundException) {
         ProfileState(listOf(Profile(ORIGINAL, defaultName)))
+    }
+
+    @Synchronized
+    fun setAskOnLaunch(value: Boolean) {
+        write(read().copy(askOnLaunch = value))
     }
 
     @Synchronized

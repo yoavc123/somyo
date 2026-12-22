@@ -98,6 +98,9 @@ fun MoreScreen(
             }
             // KMK -->
             item {
+                eu.kanade.tachiyomi.profile.ProfileButton(expanded = true)
+            }
+            item {
                 TextPreferenceWidget(
                     title = stringResource(KMR.strings.profiles_title),
                     onPreferenceClick = onClickProfiles,
