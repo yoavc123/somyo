@@ -1,7 +1,6 @@
 package eu.kanade.tachiyomi.data.sync
 
 import android.content.Context
-import android.graphics.BitmapFactory
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import eu.kanade.tachiyomi.R
@@ -10,6 +9,7 @@ import eu.kanade.tachiyomi.data.SyncStatus
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.util.system.cancelNotification
+import eu.kanade.tachiyomi.util.system.getAppLogoBitmap
 import eu.kanade.tachiyomi.util.system.notificationBuilder
 import eu.kanade.tachiyomi.util.system.notify
 import tachiyomi.core.common.i18n.stringResource
@@ -32,7 +32,9 @@ class SyncNotifier(private val context: Context) {
     ) {
         setSmallIcon(R.drawable.ic_komikku)
         setColor(ContextCompat.getColor(context, R.color.ic_launcher))
-        setLargeIcon(BitmapFactory.decodeResource(context.resources, R.drawable.komikku))
+        // KMK -->
+        setLargeIcon(context.getAppLogoBitmap())
+        // KMK <--
         setAutoCancel(false)
         setOngoing(true)
         setOnlyAlertOnce(true)
@@ -43,7 +45,9 @@ class SyncNotifier(private val context: Context) {
     ) {
         setSmallIcon(R.drawable.ic_komikku)
         setColor(ContextCompat.getColor(context, R.color.ic_launcher))
-        setLargeIcon(BitmapFactory.decodeResource(context.resources, R.drawable.komikku))
+        // KMK -->
+        setLargeIcon(context.getAppLogoBitmap())
+        // KMK <--
         setAutoCancel(false)
     }
 

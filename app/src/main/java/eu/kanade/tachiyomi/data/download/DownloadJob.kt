@@ -2,7 +2,6 @@ package eu.kanade.tachiyomi.data.download
 
 import android.content.Context
 import android.content.pm.ServiceInfo
-import android.graphics.BitmapFactory
 import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.asFlow
@@ -16,6 +15,7 @@ import androidx.work.WorkerParameters
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.util.system.NetworkState
 import eu.kanade.tachiyomi.util.system.activeNetworkState
+import eu.kanade.tachiyomi.util.system.getAppLogoBitmap
 import eu.kanade.tachiyomi.util.system.networkStateFlow
 import eu.kanade.tachiyomi.util.system.notificationBuilder
 import eu.kanade.tachiyomi.util.system.setForegroundSafely
@@ -45,7 +45,7 @@ class DownloadJob(private val context: Context, workerParams: WorkerParameters) 
             setSmallIcon(android.R.drawable.stat_sys_download)
             // KMK -->
             setColor(ContextCompat.getColor(applicationContext, eu.kanade.tachiyomi.R.color.ic_launcher))
-            setLargeIcon(BitmapFactory.decodeResource(context.resources, eu.kanade.tachiyomi.R.drawable.komikku))
+            setLargeIcon(context.getAppLogoBitmap())
             // KMK <--
         }.build()
         return ForegroundInfo(

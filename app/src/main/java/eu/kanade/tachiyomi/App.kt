@@ -7,7 +7,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.graphics.BitmapFactory
 import android.os.Build
 import android.webkit.WebView
 import androidx.core.content.ContextCompat
@@ -66,6 +65,7 @@ import eu.kanade.tachiyomi.util.system.GLUtil
 import eu.kanade.tachiyomi.util.system.WebViewUtil
 import eu.kanade.tachiyomi.util.system.animatorDurationScale
 import eu.kanade.tachiyomi.util.system.cancelNotification
+import eu.kanade.tachiyomi.util.system.getAppLogoBitmap
 import eu.kanade.tachiyomi.util.system.isDebugBuildType
 import eu.kanade.tachiyomi.util.system.isPreviewBuildType
 import eu.kanade.tachiyomi.util.system.notify
@@ -179,7 +179,9 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
                         setContentText(stringResource(MR.strings.notification_incognito_text))
                         setSmallIcon(R.drawable.ic_glasses_with_hat_24dp)
                         setColor(ContextCompat.getColor(applicationContext, R.color.ic_launcher))
-                        setLargeIcon(BitmapFactory.decodeResource(applicationContext.resources, R.drawable.komikku))
+                        // KMK -->
+                        setLargeIcon(applicationContext.getAppLogoBitmap())
+                        // KMK <--
                         setOngoing(true)
 
                         val pendingIntent = PendingIntent.getBroadcast(

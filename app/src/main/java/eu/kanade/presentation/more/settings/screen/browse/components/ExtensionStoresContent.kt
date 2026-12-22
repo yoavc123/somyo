@@ -231,7 +231,7 @@ private fun ExtensionStoreIcon(
 
 /** Bundled icon of a store signed by a known key, or null for other stores. */
 fun repoResId(signKey: String) = when (signKey) {
-    KOMIKKU_SIGNATURE, ANIKKU_SIGNATURE -> R.mipmap.komikku
+    KOMIKKU_SIGNATURE, ANIKKU_SIGNATURE -> R.drawable.ic_somyo_logo
     REPO_SIGNATURE -> R.mipmap.repo
     else -> null
 }
