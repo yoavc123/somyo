@@ -22,7 +22,12 @@ class DownloadPendingDeleter(
     /**
      * Preferences used to store the list of chapters to delete.
      */
-    private val preferences = context.getSharedPreferences("chapters_to_delete", Context.MODE_PRIVATE)
+    // KMK -->
+    private val preferences = context.getSharedPreferences(
+        eu.kanade.tachiyomi.profile.ReaderProfiles(context).fileName("chapters_to_delete"),
+        Context.MODE_PRIVATE,
+    )
+    // KMK <--
 
     /**
      * Last added chapter, used to avoid decoding from the preference too often.
