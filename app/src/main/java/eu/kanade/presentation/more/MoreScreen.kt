@@ -95,6 +95,14 @@ fun MoreScreen(
             item {
                 LogoHeader()
             }
+            // KMK -->
+            item {
+                eu.kanade.tachiyomi.profile.ProfileButton(expanded = true)
+            }
+            // KMK <--
+            item {
+                HorizontalDivider()
+            }
             item {
                 SwitchPreferenceWidget(
                     title = stringResource(MR.strings.label_downloaded_only),
