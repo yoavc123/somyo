@@ -109,7 +109,9 @@ class AppModule(val app: Application) : InjektModule {
                     },
                     databaseType = AndroidxSqliteDatabaseType.FileProvider(
                         app,
-                        if (encryptDatabase) CbzCrypto.DATABASE_NAME else "tachiyomi.db",
+                        eu.kanade.tachiyomi.profile.ReaderProfiles(app).fileName(
+                            if (encryptDatabase) CbzCrypto.DATABASE_NAME else "tachiyomi.db",
+                        ),
                     ),
                     // KMK <--
                     schema = Database.Schema,
