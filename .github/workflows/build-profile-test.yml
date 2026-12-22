@@ -16,7 +16,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - run: sdkmanager 'platforms;android-37.2' 'build-tools;36.0.0'
+      - run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 'platforms;android-37.2' 'build-tools;36.0.0'
       - run: sh gradlew spotlessCheck assembleDebug
       - uses: actions/upload-artifact@v7
         with:
