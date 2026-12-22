@@ -31,6 +31,16 @@ class PreferenceModule(val app: Application) : InjektModule {
         addSingletonFactory<PreferenceStore> {
             AndroidPreferenceStore(app)
         }
+        // KMK -->
+        val readerStore by lazy {
+            val profiles = eu.kanade.tachiyomi.profile.ReaderProfiles(app)
+            if (profiles.active == 0) {
+                AndroidPreferenceStore(app)
+            } else {
+                AndroidPreferenceStore(app, app.getSharedPreferences(profiles.fileName("settings"), 0))
+            }
+        }
+        // KMK <--
         addSingletonFactory {
             NetworkPreferences(
                 preferenceStore = get(),
@@ -46,7 +56,9 @@ class PreferenceModule(val app: Application) : InjektModule {
             PrivacyPreferences(get())
         }
         addSingletonFactory {
-            LibraryPreferences(get())
+            // KMK -->
+            LibraryPreferences(readerStore)
+            // KMK <--
         }
         addSingletonFactory {
             UpdatesPreferences(get())
@@ -60,7 +72,9 @@ class PreferenceModule(val app: Application) : InjektModule {
             ReaderPreferences(get())
         }
         addSingletonFactory {
-            TrackPreferences(get())
+            // KMK -->
+            TrackPreferences(readerStore)
+            // KMK <--
         }
         addSingletonFactory {
             DownloadPreferences(get())
@@ -85,7 +99,9 @@ class PreferenceModule(val app: Application) : InjektModule {
         // <-- AM (CONNECTIONS)
 
         addSingletonFactory {
-            SyncPreferences(get())
+            // KMK -->
+            SyncPreferences(readerStore)
+            // KMK <--
         }
     }
 }
