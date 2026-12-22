@@ -244,4 +244,21 @@
     <string name="pref_discord_show_download_button_summary">Displays a button to download the app</string>
     <string name="pref_discord_show_discord_button">Show Discord Button</string>
     <string name="pref_discord_show_discord_button_summary">Displays a button to join the Discord server</string>
+    <!-- KMK start -->
+    <string name="reader_default">Default</string>
+    <string name="reader_switch">Switch profile</string>
+    <string name="reader_ask">Ask on launch</string>
+    <string name="reader_ask_on">Choose a reader when the app opens</string>
+    <string name="reader_ask_off">Open the last used profile</string>
+    <string name="reader_who">Who’s reading?</string>
+    <string name="reader_restart">Switching profiles restarts the app. Each reader has a separate library and reading history. Downloads and app settings are shared.</string>
+    <string name="reader_active">Current</string>
+    <string name="reader_add">Add profile</string>
+    <string name="reader_rename">Rename current profile</string>
+    <string name="reader_name">Profile name</string>
+    <string name="reader_save">Save</string>
+    <string name="reader_cancel">Cancel</string>
+    <string name="reader_wait">Wait for the current restore, sync or library update to finish before switching profiles.</string>
+    <string name="reader_failed">Could not save profile</string>
+    <!-- KMK end -->
 </resources>
