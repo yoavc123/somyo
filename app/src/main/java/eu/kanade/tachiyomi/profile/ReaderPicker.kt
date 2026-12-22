@@ -4,6 +4,7 @@ package eu.kanade.tachiyomi.profile
 import android.app.NotificationManager
 import android.content.Intent
 import android.os.Process
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -123,7 +124,7 @@ fun ReaderPicker(onDismiss: () -> Unit, launch: Boolean = false) {
     val context = LocalContext.current
     val profiles = remember { ReaderProfiles(context) }
     val fallback = stringResource(KMR.strings.reader_default)
-    val activity = LocalActivity.current ?: return
+    val activity = LocalActivity.current as? ComponentActivity ?: return
     var busy by remember { mutableStateOf(false) }
     val waitMessage = stringResource(KMR.strings.reader_wait)
     val failureMessage = stringResource(KMR.strings.reader_failed)
