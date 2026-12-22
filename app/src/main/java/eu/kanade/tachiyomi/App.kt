@@ -111,6 +111,14 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
     @SuppressLint("LaunchActivityFromNotification")
     override fun onCreate() {
         super<Application>.onCreate()
+        // KMK -->
+        val processName = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            getProcessName()
+        } else {
+            java.io.File("/proc/self/cmdline").readText().substringBefore('\u0000')
+        }
+        if (processName.endsWith(":profile_restart")) return
+        // KMK <--
         patchInjekt()
         TelemetryConfig.init(
             applicationContext,
