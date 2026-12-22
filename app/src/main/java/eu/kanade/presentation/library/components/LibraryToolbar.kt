@@ -98,6 +98,9 @@ private fun LibraryRegularToolbar(
     SearchToolbar(
         titleContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                // KMK -->
+                eu.kanade.tachiyomi.profile.ProfileButton()
+                // KMK <--
                 Text(
                     text = title.text,
                     maxLines = 1,
