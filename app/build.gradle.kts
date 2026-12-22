@@ -184,6 +184,9 @@ kotlin {
 }
 
 dependencies {
+    // KMK -->
+    implementation(libs.androidx.webkit)
+    // KMK <--
     implementation(projects.i18n)
     // KMK -->
     implementation(projects.i18nKmk)
@@ -314,6 +317,10 @@ dependencies {
 
     // Tests
     testImplementation(libs.bundles.test)
+    // KMK -->
+    androidTestImplementation("androidx.test.ext:junit:${libs.versions.androidx.test.junit.get()}")
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    // KMK <--
     testRuntimeOnly(libs.junit.platform.launcher)
 
     // For detecting memory leaks; see https://square.github.io/leakcanary/

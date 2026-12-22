@@ -110,6 +110,9 @@ class DownloadJob(private val context: Context, workerParams: WorkerParameters) 
 
         fun start(context: Context) {
             val request = OneTimeWorkRequestBuilder<DownloadJob>()
+                // KMK -->
+                .addTag(eu.kanade.tachiyomi.profile.ProfileRuntime.workTag)
+                // KMK <--
                 .addTag(TAG)
                 .build()
             WorkManager.getInstance(context)

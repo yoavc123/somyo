@@ -33,6 +33,14 @@ Severity: **race** = only under a thread-timing window, **minor** = small user i
 - **Fix:** when the composable leaves composition (a `DisposableEffect` over the screen), destroy every window's `webView`.
 - **Upstream:** not fixed; mihon/main's dispose logic is unchanged, including after its Navigation 3 rewrite (`c0d3aeaeb5`).
 
+## Secondary profiles require WebView data directories on Android 8 and 8.1
+
+- **Severity:** minor (devices with a WebView provider that lacks data-directory suffix support)
+- **Where:** WebView startup in `App.onCreate` and the profile switch flow.
+- **What happens:** a secondary profile cannot start with such a provider. The next launch recovers the previous profile. The app avoids opening the primary profile's WebView sessions in the secondary profile.
+- **Fix:** check for WebView support before switching and explain how to update the provider.
+- **Upstream:** Komikku profile feature only.
+
 ## `CloudflareInterceptor.hostLocks` is never pruned
 
 - **Severity:** leak (small)

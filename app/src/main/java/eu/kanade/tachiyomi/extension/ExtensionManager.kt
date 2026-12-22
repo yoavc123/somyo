@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import logcat.LogPriority
 import mihon.domain.extension.model.ChangedExtensionStore
 import mihon.domain.extension.model.label
@@ -376,7 +377,12 @@ class ExtensionManager(
      * @param extension The extension to uninstall.
      */
     fun uninstallExtension(extension: Extension) {
-        installer.uninstallApk(extension.pkgName)
+        // KMK -->
+        ExtensionLoader.hideSharedExtension(context, extension.pkgName)
+        ExtensionLoader.uninstallPrivateExtension(context, extension.pkgName)
+        unregisterExtension(extension.pkgName)
+        updatePendingUpdatesCount()
+        // KMK <--
     }
 
     /**
@@ -463,9 +469,16 @@ class ExtensionManager(
         }
 
         override fun onPackageUninstalled(pkgName: String) {
-            ExtensionLoader.uninstallPrivateExtension(context, pkgName)
-            unregisterExtension(pkgName)
-            updatePendingUpdatesCount()
+            // KMK -->
+            scope.launch {
+                when (val result = ExtensionLoader.loadExtensionFromPkgName(context, pkgName)) {
+                    is LoadResult.Success -> registerUpdatedExtension(result.extension.withUpdateCheck())
+                    is LoadResult.Untrusted -> onExtensionUntrusted(result.extension)
+                    else -> unregisterExtension(pkgName)
+                }
+                updatePendingUpdatesCount()
+            }
+            // KMK <--
         }
     }
 

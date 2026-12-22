@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import eu.kanade.tachiyomi.data.track.TrackerManager
+import eu.kanade.tachiyomi.profile.ProfileRuntime
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.util.view.setComposeContent
@@ -18,6 +19,9 @@ abstract class BaseOAuthLoginActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // KMK -->
+        if (!ProfileRuntime.allowActivity(this)) return
+        // KMK <--
 
         setComposeContent {
             LoadingScreen()

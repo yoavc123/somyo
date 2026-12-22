@@ -98,6 +98,9 @@ class SyncDataJob(private val context: Context, workerParams: WorkerParameters) 
                     10,
                     TimeUnit.MINUTES,
                 )
+                    // KMK -->
+                    .addTag(eu.kanade.tachiyomi.profile.ProfileRuntime.workTag)
+                    // KMK <--
                     .addTag(TAG_JOB)
                     .addTag(TAG_AUTO)
                     .build()
@@ -116,6 +119,9 @@ class SyncDataJob(private val context: Context, workerParams: WorkerParameters) 
             }
             val tag = if (manual) TAG_MANUAL else TAG_AUTO
             val request = OneTimeWorkRequestBuilder<SyncDataJob>()
+                // KMK -->
+                .addTag(eu.kanade.tachiyomi.profile.ProfileRuntime.workTag)
+                // KMK <--
                 .addTag(TAG_JOB)
                 .addTag(tag)
                 .build()

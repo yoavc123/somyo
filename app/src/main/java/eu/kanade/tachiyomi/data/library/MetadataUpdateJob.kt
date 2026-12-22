@@ -177,6 +177,9 @@ class MetadataUpdateJob(private val context: Context, workerParams: WorkerParame
                 return false
             }
             val request = OneTimeWorkRequestBuilder<MetadataUpdateJob>()
+                // KMK -->
+                .addTag(eu.kanade.tachiyomi.profile.ProfileRuntime.workTag)
+                // KMK <--
                 .addTag(TAG)
                 .addTag(WORK_NAME_MANUAL)
                 .build()

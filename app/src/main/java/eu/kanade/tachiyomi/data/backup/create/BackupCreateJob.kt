@@ -102,6 +102,9 @@ class BackupCreateJob(private val context: Context, workerParams: WorkerParamete
                     10,
                     TimeUnit.MINUTES,
                 )
+                    // KMK -->
+                    .addTag(eu.kanade.tachiyomi.profile.ProfileRuntime.workTag)
+                    // KMK <--
                     .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.MINUTES)
                     .addTag(TAG_AUTO)
                     .setConstraints(constraints)
@@ -121,6 +124,9 @@ class BackupCreateJob(private val context: Context, workerParams: WorkerParamete
                 OPTIONS_KEY to options.asBooleanArray(),
             )
             val request = OneTimeWorkRequestBuilder<BackupCreateJob>()
+                // KMK -->
+                .addTag(eu.kanade.tachiyomi.profile.ProfileRuntime.workTag)
+                // KMK <--
                 .addTag(TAG_MANUAL)
                 .setInputData(inputData)
                 .build()

@@ -79,6 +79,7 @@ fun MoreScreen(
     onClickHistory: () -> Unit,
     // KMK -->
     onClickLibraryUpdateErrors: () -> Unit,
+    onClickProfiles: () -> Unit,
     // KMK <--
 ) {
     val uriHandler = LocalUriHandler.current
@@ -95,6 +96,14 @@ fun MoreScreen(
             item {
                 LogoHeader()
             }
+            // KMK -->
+            item {
+                TextPreferenceWidget(
+                    title = stringResource(KMR.strings.profiles_title),
+                    onPreferenceClick = onClickProfiles,
+                )
+            }
+            // KMK <--
             item {
                 SwitchPreferenceWidget(
                     title = stringResource(MR.strings.label_downloaded_only),

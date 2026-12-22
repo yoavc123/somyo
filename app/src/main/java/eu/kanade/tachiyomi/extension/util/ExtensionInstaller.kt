@@ -140,7 +140,13 @@ internal class ExtensionInstaller(
      * @param tempFile The file of the extension to install. Delete after use.
      */
     private fun installApk(downloadId: Long, tempFile: File) {
-        when (val installer = extensionInstaller.get()) {
+        // KMK -->
+        val selectedInstaller = extensionInstaller.get().takeIf {
+            eu.kanade.tachiyomi.profile.ProfileRuntime.isOriginal &&
+                eu.kanade.tachiyomi.profile.ProfileRuntime.registry.read().profiles.size == 1
+        } ?: BasePreferences.ExtensionInstaller.PRIVATE
+        // KMK <--
+        when (val installer = selectedInstaller) {
             BasePreferences.ExtensionInstaller.LEGACY -> {
                 val intent = Intent(context, ExtensionInstallActivity::class.java)
                     .setDataAndType(tempFile.getUriCompat(context), APK_MIME)

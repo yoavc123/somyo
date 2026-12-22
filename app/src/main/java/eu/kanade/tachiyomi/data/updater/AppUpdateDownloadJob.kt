@@ -311,6 +311,9 @@ class AppUpdateDownloadJob(private val context: Context, workerParams: WorkerPar
             data.putString(EXTRA_DOWNLOAD_URL, url)
             data.putString(EXTRA_DOWNLOAD_TITLE, title)
             val request = OneTimeWorkRequestBuilder<AppUpdateDownloadJob>()
+                // KMK -->
+                .addTag(eu.kanade.tachiyomi.profile.ProfileRuntime.workTag)
+                // KMK <--
                 .addTag(TAG)
                 // KMK -->
                 .addTag(urlTag(url))

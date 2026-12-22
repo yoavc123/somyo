@@ -84,6 +84,7 @@ import eu.kanade.tachiyomi.data.connections.discord.ReaderData
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.databinding.ReaderActivityBinding
+import eu.kanade.tachiyomi.profile.ProfileRuntime
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
@@ -157,6 +158,9 @@ class ReaderActivity : BaseActivity() {
             return Intent(context, ReaderActivity::class.java).apply {
                 putExtra("manga", mangaId)
                 putExtra("chapter", chapterId)
+                // KMK -->
+                putExtra(ProfileRuntime.EXTRA_PROFILE, ProfileRuntime.id)
+                // KMK <--
                 // SY -->
                 putExtra("page", page)
                 // SY <--
@@ -224,6 +228,9 @@ class ReaderActivity : BaseActivity() {
         windowInsetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
 
         super.onCreate(savedInstanceState)
+        // KMK -->
+        if (!ProfileRuntime.allowActivity(this)) return
+        // KMK <--
 
         binding = ReaderActivityBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -522,6 +529,9 @@ class ReaderActivity : BaseActivity() {
      */
     override fun onDestroy() {
         super.onDestroy()
+        // KMK -->
+        if (!::binding.isInitialized) return
+        // KMK <--
         viewModel.state.value.viewer?.destroy()
         config = null
         menuToggleToast?.cancel()
@@ -529,6 +539,12 @@ class ReaderActivity : BaseActivity() {
     }
 
     override fun onPause() {
+        // KMK -->
+        if (!::binding.isInitialized) {
+            super.onPause()
+            return
+        }
+        // KMK <--
         lifecycleScope.launchNonCancellable {
             viewModel.updateHistory()
         }
@@ -546,6 +562,9 @@ class ReaderActivity : BaseActivity() {
      */
     override fun onResume() {
         super.onResume()
+        // KMK -->
+        if (!::binding.isInitialized) return
+        // KMK <--
         viewModel.restartReadTimer()
 
         // AM (DISCORD) -->
@@ -561,7 +580,7 @@ class ReaderActivity : BaseActivity() {
      */
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) {
+        if (hasFocus /* KMK --> */ && ::binding.isInitialized /* KMK <-- */) {
             setMenuVisibility(viewModel.state.value.menuVisible)
         }
     }
@@ -576,7 +595,7 @@ class ReaderActivity : BaseActivity() {
      * delegated to the presenter.
      */
     override fun finish() {
-        viewModel.onActivityFinish()
+        /* KMK --> */ if (::binding.isInitialized) /* KMK <-- */ viewModel.onActivityFinish()
         super.finish()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             overrideActivityTransition(

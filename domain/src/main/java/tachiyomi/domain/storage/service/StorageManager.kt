@@ -33,6 +33,9 @@ import java.io.File
 class StorageManager(
     private val context: Context,
     storagePreferences: StoragePreferences,
+    // KMK -->
+    private val subdirectory: String? = null,
+    // KMK <--
 ) {
 
     private val scope = CoroutineScope(Dispatchers.IO)
@@ -68,6 +71,9 @@ class StorageManager(
                 it?.isAccessibleDirectory == true
                 // KMK <--
             }
+            // KMK -->
+            ?.let { root -> subdirectory?.let(root::createDirectory) ?: root.takeIf { subdirectory == null } }
+        // KMK <--
     }
 
     fun getAutomaticBackupsDirectory(): UniFile? {

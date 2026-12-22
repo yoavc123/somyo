@@ -1,0 +1,294 @@
+package eu.kanade.tachiyomi.profile
+
+// KMK -->
+import android.app.ActivityOptions
+import android.content.Intent
+import android.os.Build
+import android.webkit.CookieManager
+import androidx.core.net.toUri
+import androidx.test.platform.app.InstrumentationRegistry
+import eu.kanade.domain.base.BasePreferences
+import eu.kanade.tachiyomi.App
+import eu.kanade.tachiyomi.data.backup.BackupDecoder
+import eu.kanade.tachiyomi.data.backup.BackupNotifier
+import eu.kanade.tachiyomi.data.backup.models.Backup
+import eu.kanade.tachiyomi.data.backup.models.BackupChapter
+import eu.kanade.tachiyomi.data.backup.models.BackupManga
+import eu.kanade.tachiyomi.data.backup.restore.BackupRestorer
+import eu.kanade.tachiyomi.data.backup.restore.RestoreOptions
+import eu.kanade.tachiyomi.data.download.DownloadManager
+import eu.kanade.tachiyomi.data.notification.NotificationReceiver
+import eu.kanade.tachiyomi.extension.model.LoadResult
+import eu.kanade.tachiyomi.extension.util.ExtensionLoader
+import eu.kanade.tachiyomi.ui.main.MainActivity
+import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.protobuf.ProtoBuf
+import mihon.core.migration.Migrator
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import tachiyomi.data.Database
+import tachiyomi.domain.chapter.interactor.GetChapter
+import tachiyomi.domain.download.service.DownloadPreferences
+import tachiyomi.domain.manga.interactor.GetManga
+import tachiyomi.domain.source.service.SourceManager
+import tachiyomi.domain.storage.service.StorageManager
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
+import java.io.File
+import java.nio.file.Files
+
+class ProfileAcceptanceTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val app = instrumentation.targetContext.applicationContext as App
+    private val registry get() = ProfileRuntime.registry
+    private val source = ProfileFixtureSource()
+    private val testPackage get() = instrumentation.context.packageName
+    private val fixtureApk get() = File(instrumentation.context.applicationInfo.sourceDir)
+    private val reader get() = Injekt.get<ReaderPreferences>()
+    private val downloads get() = Injekt.get<StorageManager>().getDownloadsDirectory()
+    private val account get() = source.getSourcePreferences().getString("username", null)
+    private val cookies get() = CookieManager.getInstance()
+
+    @Test
+    fun profileStartupRecoveryAndPin() {
+        val directory = Files.createTempDirectory(app.cacheDir.toPath(), "registry").toFile()
+        try {
+            val fixture = ProfileRegistry(directory, "Personal")
+            val other = fixture.create("Second")
+            fixture.select(other.id)
+            assertEquals(other, fixture.beginStartup())
+            assertEquals(ProfileRegistry.ORIGINAL, fixture.beginStartup().id)
+
+            fixture.select(other.id)
+            assertEquals(other, fixture.beginStartup())
+            fixture.completeStartup(other.id)
+            assertEquals(other, fixture.beginStartup())
+            val verifier = ProfilePin.create("1234")
+            assertTrue(ProfilePin.matches("1234", verifier))
+            assertFalse(ProfilePin.matches("1235", verifier))
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+    // The host runs these phases in separate app processes on a disposable installation.
+    @Test
+    fun isolatedProfileData() = runBlocking {
+        val phase = InstrumentationRegistry.getArguments().getString("profilePhase")
+        assumeTrue("Run only against the disposable acceptance application ID", phase != null && ".profilesAcceptance." in app.packageName)
+        Migrator.await()
+        Injekt.get<BasePreferences>().shownOnboardingFlow.set(true)
+        when (phase) {
+            "seedOriginal" -> {
+                assertTrue(ProfileRuntime.isOriginal)
+                assertEquals("tachiyomi.db", app.getDatabasePath("tachiyomi.db").name)
+                // The original profile keeps the pre-profile settings and paths.
+                app.baseContext.getSharedPreferences("source_${source.id}", 0).edit().putString("username", "alice").commit()
+                assertEquals("alice", account)
+                reader.showPageNumber.set(false)
+                restore(3)
+                assertEquals(3L, progress())
+                ExtensionLoader.hideSharedExtension(app, testPackage)
+                assertTrue(ExtensionLoader.installPrivateExtensionFile(app, fixtureApk))
+                assertTrue(ExtensionLoader.loadExtensionFromPkgName(app, testPackage) is LoadResult.Success)
+                cookies.setCookie(COOKIE_URL, "session=original; Max-Age=3600")
+                cookies.flush()
+                val root = File(app.getExternalFilesDir(null), "profile-test-legacy").apply { mkdirs() }
+                val storage = Injekt.get<tachiyomi.domain.storage.service.StoragePreferences>()
+                storage.baseStorageDirectory.set(root.toUri().toString())
+                withTimeout(5_000) {
+                    while (downloads?.uri?.toString()?.contains("profile-test-legacy") != true) delay(25)
+                }
+                val manga = checkNotNull(Injekt.get<GetManga>().await("/profile-test", source.id))
+                val chapter = checkNotNull(Injekt.get<GetChapter>().await("/chapter", manga.id))
+                withTimeout(10_000) {
+                    while (Injekt.get<SourceManager>().get(source.id) == null) delay(25)
+                    Injekt.get<DownloadPreferences>().downloadOnlyOverWifi.set(false)
+                    Injekt.get<DownloadManager>().downloadChapters(manga, listOf(chapter), autoStart = false)
+                    while (Injekt.get<DownloadManager>().queueState.value.isEmpty()) delay(25)
+                }
+                app.flushProfilePreferences()
+                val other = registry.create("Acceptance second")
+                registry.select(other.id)
+            }
+            "seedOther" -> {
+                assertFalse(ProfileRuntime.isOriginal)
+                registry.completeStartup(ProfileRuntime.id)
+                assertNull(progress())
+                assertNull(account)
+                assertNull(cookies.getCookie(COOKIE_URL))
+                assertTrue(reader.showPageNumber.get())
+                assertNull(ExtensionLoader.getExtensionPackageInfoFromPkgName(app, testPackage))
+                assertTrue(ExtensionLoader.installPrivateExtensionFile(app, fixtureApk))
+                assertTrue(ExtensionLoader.loadExtensionFromPkgName(app, testPackage) is LoadResult.Success)
+                ExtensionLoader.uninstallPrivateExtension(app, testPackage)
+                assertNull(ExtensionLoader.getExtensionPackageInfoFromPkgName(app, testPackage))
+                source.getSourcePreferences().edit().putString("username", "bob").commit()
+                assertEquals("bob", account)
+                cookies.setCookie(COOKIE_URL, "session=other; Max-Age=3600")
+                cookies.flush()
+                restore(11)
+                assertEquals(11L, progress())
+                assertFalse(ProfileRuntime.ownsWork(setOf("somyo-profile:original")))
+                assertTrue(ProfileRuntime.ownsWork(setOf(ProfileRuntime.workTag)))
+                assertTrue(downloads!!.uri.toString().contains(ProfileRuntime.id))
+                registry.select(ProfileRegistry.ORIGINAL)
+            }
+            "verifyOriginal" -> {
+                assertTrue(ProfileRuntime.isOriginal)
+                registry.completeStartup(ProfileRuntime.id)
+                assertEquals(3L, progress())
+                assertFalse(reader.showPageNumber.get())
+                assertEquals("alice", account)
+                assertEquals("session=original", cookies.getCookie(COOKIE_URL))
+                assertTrue(ExtensionLoader.loadExtensionFromPkgName(app, testPackage) is LoadResult.Success)
+                assertTrue(checkNotNull(downloads).uri.toString().contains("profile-test-legacy"))
+                registry.select(registry.read().profiles.single { !it.isOriginal }.id)
+            }
+            "verifyOther" -> {
+                registry.completeStartup(ProfileRuntime.id)
+                assertEquals(11L, progress())
+                assertEquals("bob", account)
+                assertEquals("session=other", cookies.getCookie(COOKIE_URL))
+                assertTrue(reader.showPageNumber.get())
+                registry.update(ProfileRuntime.id) { it.copy(pin = ProfilePin.create("2468")) }
+                registry.select(ProfileRegistry.ORIGINAL)
+            }
+            "verifySwitchDuringDownload" -> {
+                assertFalse(ProfileRuntime.isOriginal)
+                assertTrue(ProfileRuntime.locked)
+                assertFalse(source.getSourcePreferences().getBoolean("started_download", false))
+                assertTrue(Injekt.get<DownloadManager>().queueState.value.isEmpty())
+                assertTrue(downloads!!.listFiles().orEmpty().none { it.isDirectory })
+                assertEquals(11L, progress())
+                verifyLockedEntryPoints()
+                registry.select(ProfileRegistry.ORIGINAL)
+            }
+            "deleteOther" -> {
+                assertTrue(ProfileRuntime.isOriginal)
+                registry.completeStartup(ProfileRuntime.id)
+                assertTrue(source.getSourcePreferences().getBoolean("started_download", false))
+                withTimeout(5_000) {
+                    while (Injekt.get<DownloadManager>().queueState.value.isEmpty()) delay(25)
+                }
+                val other = registry.read().profiles.single { !it.isOriginal }
+                registry.delete(other.id) { app.deleteProfileData(other.id) }
+                assertEquals(1, registry.read().profiles.size)
+                assertEquals(3L, progress())
+                assertEquals("alice", account)
+                assertNotNull(ExtensionLoader.getExtensionPackageInfoFromPkgName(app, testPackage))
+                assertFalse(File(app.filesDir, "profiles/${other.id}").exists())
+            }
+            "prepareExternalBackup" -> {
+                assertTrue(ProfileRuntime.isOriginal)
+                assertEquals(1, favoriteCount())
+                val profile = registry.create(EXTERNAL_BACKUP_PROFILE)
+                registry.select(profile.id)
+            }
+            "restoreExternalBackup" -> {
+                assertFalse(ProfileRuntime.isOriginal)
+                assertEquals(0, favoriteCount())
+                registry.completeStartup(ProfileRuntime.id)
+                val input = File(app.baseContext.cacheDir, "provided-profile-test.tachibk")
+                val decoded = BackupDecoder(app).decode(input.toUri())
+                // Keep only library records, excluding tracker links and archived account or app settings.
+                val library = Backup(decoded.backupManga.onEach { it.tracking = emptyList() }, decoded.backupCategories)
+                val sanitized = File(app.cacheDir, "provided-library.tachibk")
+                try {
+                    sanitized.writeBytes(Injekt.get<ProtoBuf>().encodeToByteArray(Backup.serializer(), library))
+                    BackupRestorer(app, BackupNotifier(app), isSync = false).restore(
+                        sanitized.toUri(),
+                        RestoreOptions(appSettings = false, extensionStores = false, sourceSettings = false, savedSearchesFeeds = false),
+                    )
+                    val restored = favoriteCount()
+                    assertTrue(restored > 0)
+                    println("Restored $restored favorites in the temporary profile")
+                } finally {
+                    sanitized.delete()
+                    input.delete()
+                }
+                registry.select(ProfileRegistry.ORIGINAL)
+            }
+            "verifyExternalBackup" -> {
+                assertTrue(ProfileRuntime.isOriginal)
+                registry.completeStartup(ProfileRuntime.id)
+                assertEquals(1, favoriteCount())
+                assertEquals(3L, progress())
+                assertEquals("alice", account)
+                assertFalse(reader.showPageNumber.get())
+                val profile = registry.read().profiles.single { it.name == EXTERNAL_BACKUP_PROFILE }
+                registry.delete(profile.id) { app.deleteProfileData(profile.id) }
+            }
+            else -> error("Unknown profile acceptance phase")
+        }
+    }
+
+    private suspend fun verifyLockedEntryPoints() {
+        val manga = checkNotNull(Injekt.get<GetManga>().await("/profile-test", source.id))
+        val chapter = checkNotNull(Injekt.get<GetChapter>().await("/chapter", manga.id))
+
+        expectProfileUnlock {
+            app.startActivity(
+                Intent(Intent.ACTION_VIEW, "mihon://extension-store".toUri(), app, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
+        expectProfileUnlock {
+            val notification = NotificationReceiver.openChapterPendingActivity(app, manga, chapter)
+            val options = ActivityOptions.makeBasic()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                options.pendingIntentBackgroundActivityStartMode = ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+            }
+            notification.send(options.toBundle())
+        }
+    }
+
+    private fun expectProfileUnlock(launch: () -> Unit) {
+        val monitor = instrumentation.addMonitor(ProfileUnlockActivity::class.java.name, null, false)
+        try {
+            launch()
+            assertNotNull(instrumentation.waitForMonitorWithTimeout(monitor, 10_000))
+            assertTrue(ProfileRuntime.locked)
+        } finally {
+            instrumentation.removeMonitor(monitor)
+        }
+    }
+
+    private suspend fun restore(page: Long) {
+        val backup = Backup(
+            listOf(
+                BackupManga(
+                    source = source.id,
+                    url = "/profile-test",
+                    title = "Profile Test",
+                    chapters = listOf(BackupChapter(url = "/chapter", name = "Chapter", lastPageRead = page)),
+                ),
+            ),
+        )
+        val file = File(app.cacheDir, "profiles-test.tachibk")
+        file.writeBytes(Injekt.get<ProtoBuf>().encodeToByteArray(Backup.serializer(), backup))
+        BackupRestorer(app, BackupNotifier(app), isSync = false).restore(file.toUri(), RestoreOptions())
+    }
+
+    private fun favoriteCount(): Int = Injekt.get<Database>().mangasQueries.getFavorites().executeAsList().size
+
+    private fun progress(): Long? {
+        val database = Injekt.get<Database>()
+        val manga = database.mangasQueries.getMangaByUrlAndSource("/profile-test", source.id).executeAsOneOrNull() ?: return null
+        return database.chaptersQueries.getChapterByUrlAndMangaId("/chapter", manga._id).executeAsOne().last_page_read
+    }
+
+    private companion object {
+        const val EXTERNAL_BACKUP_PROFILE = "External backup check"
+        const val COOKIE_URL = "https://profiles-test.example"
+    }
+}
+// KMK <--
