@@ -62,6 +62,15 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Tachiyomi">
 
+        <!-- KMK start -->
+        <activity
+            android:name=".profile.ProfileRestartActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:process=":profile_restart"
+            android:taskAffinity="${applicationId}.profile" />
+        <!-- KMK end -->
+
         <activity
             android:name=".ui.main.MainActivity"
             android:exported="true"
