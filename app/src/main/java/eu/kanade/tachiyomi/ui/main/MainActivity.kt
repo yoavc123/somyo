@@ -225,6 +225,20 @@ class MainActivity : BaseActivity() {
         setComposeContent {
             val context = LocalContext.current
 
+            // KMK -->
+            var choosingReader by rememberSaveable {
+                mutableStateOf(
+                    intent.action == Intent.ACTION_MAIN &&
+                        eu.kanade.tachiyomi.profile.ReaderProfiles(context).askOnLaunch,
+                )
+            }
+            if (choosingReader) {
+                ready = true
+                eu.kanade.tachiyomi.profile.ReaderPicker(onDismiss = { choosingReader = false }, launch = true)
+                return@setComposeContent
+            }
+            // KMK <--
+
             var incognito by remember { mutableStateOf(getIncognitoState.await(null)) }
             val downloadOnly by preferences.downloadedOnly.collectAsState()
             val indexing by downloadCache.isInitializing.collectAsState()
