@@ -79,7 +79,6 @@ fun MoreScreen(
     onClickHistory: () -> Unit,
     // KMK -->
     onClickLibraryUpdateErrors: () -> Unit,
-    onClickProfiles: () -> Unit,
     // KMK <--
 ) {
     val uriHandler = LocalUriHandler.current
@@ -99,12 +98,6 @@ fun MoreScreen(
             // KMK -->
             item {
                 eu.kanade.tachiyomi.profile.ProfileButton(expanded = true)
-            }
-            item {
-                TextPreferenceWidget(
-                    title = stringResource(KMR.strings.profiles_title),
-                    onPreferenceClick = onClickProfiles,
-                )
             }
             // KMK <--
             item {
