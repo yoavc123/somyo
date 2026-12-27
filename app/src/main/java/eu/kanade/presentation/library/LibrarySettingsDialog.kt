@@ -1,5 +1,6 @@
 package eu.kanade.presentation.library
 
+// KMK -->
 import android.content.res.Configuration
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -36,7 +37,9 @@ import eu.kanade.presentation.components.TabbedDialog
 import eu.kanade.presentation.components.TabbedDialogPaddings
 import eu.kanade.presentation.more.settings.widget.TriStateListDialog
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.ui.library.LibraryScreenModel
 import eu.kanade.tachiyomi.ui.library.LibrarySettingsScreenModel
+import eu.kanade.tachiyomi.ui.library.Subcategories
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.map
@@ -63,6 +66,7 @@ import tachiyomi.presentation.core.components.TriStateItem
 import tachiyomi.presentation.core.components.material.TextButton
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
+// KMK <--
 
 @Composable
 fun LibrarySettingsDialog(
@@ -74,6 +78,8 @@ fun LibrarySettingsDialog(
     // SY <--
     // KMK -->
     categories: List<Category>,
+    libraryState: LibraryScreenModel.State,
+    saveSubcategories: (String, Subcategories) -> Unit,
     // KMK <--
 ) {
     TabbedDialog(
@@ -107,10 +113,14 @@ fun LibrarySettingsDialog(
                     screenModel = screenModel,
                 )
                 // SY -->
-                3 -> GroupPage(
-                    screenModel = screenModel,
-                    hasCategories = hasCategories,
-                )
+                // KMK -->
+                3 -> LibraryGrouping(
+                    libraryState = libraryState,
+                    save = saveSubcategories,
+                ) {
+                    GroupPage(screenModel = screenModel, hasCategories = hasCategories)
+                }
+                // KMK <--
                 // SY <--
             }
         }

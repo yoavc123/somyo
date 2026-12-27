@@ -343,10 +343,9 @@ data object LibraryTab : Tab {
                         getDisplayMode = { screenModel.getDisplayMode() },
                         getColumnsForOrientation = { screenModel.getColumnsForOrientation(it) },
                         // KMK -->
-                        getItemsForCategory = { category ->
-                            state.getItemsForCategory(category) { screenModel.toggleSection(category.id, it) }
-                        },
-                        subcategories = state.subcategories.takeIf { state.groupType == LibraryGroup.BY_DEFAULT },
+                        getItemsForCategory = state::getItemsForCategory,
+                        groupType = state.displayedGroup,
+                        subcategories = state::subcategoriesFor,
                         parentItems = state::parentItems,
                         saveSubcategories = screenModel::saveSubcategories,
                         // KMK <--
@@ -367,6 +366,8 @@ data object LibraryTab : Tab {
                     // SY <--
                     // KMK -->
                     categories = state.libraryData.categories.filterNot(Category::isSystemCategory),
+                    libraryState = state,
+                    saveSubcategories = screenModel::saveSubcategories,
                     // KMK <--
                 )
             }

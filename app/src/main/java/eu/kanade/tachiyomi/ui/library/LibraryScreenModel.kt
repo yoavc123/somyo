@@ -179,15 +179,7 @@ class LibraryScreenModel(
         .getString("library_subcategories_v1", "{}")
     private val subJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
 
-    fun toggleSection(id: Long, label: String) {
-        val parent = state.value.subcategories[id] ?: return
-        val child = parent.current ?: return
-        val collapsed = if (label in child.collapsed) child.collapsed - label else child.collapsed + label
-        val updated = parent.entries.map { if (it == child) child.copy(collapsed = collapsed) else it }
-        saveSubcategories(id, parent.copy(entries = updated))
-    }
-
-    fun saveSubcategories(id: Long, value: Subcategories) {
+    fun saveSubcategories(id: String, value: Subcategories) {
         val updated = state.value.subcategories + (id to value)
         subPreference.set(subJson.encodeToString(updated))
         mutableState.update { it.copy(subcategories = updated) }
@@ -197,7 +189,7 @@ class LibraryScreenModel(
     init {
         // KMK -->
         val saved = runCatching {
-            subJson.decodeFromString<Map<Long, Subcategories>>(subPreference.get())
+            subJson.decodeFromString<Map<String, Subcategories>>(subPreference.get())
         }.getOrDefault(emptyMap())
         mutableState.update { it.copy(subcategories = saved) }
         // KMK <--
@@ -292,15 +284,16 @@ class LibraryScreenModel(
                 ),
                 // KMK <--
             ) { (data, groupType, noActiveFilterOrSearch), (sort, showHiddenCategories, showEmptyCategoriesSearch), (filterCategory, includedCategories) ->
-                data.favorites
+                // KMK -->
+                val displayedGroup = if (filterCategory && includedCategories.isNotEmpty()) {
+                    LibraryGroup.UNGROUPED
+                } else {
+                    groupType
+                }
+                displayedGroup to data.favorites
                     .applyGrouping(
                         data.categories,
-                        // KMK -->
-                        if (filterCategory && includedCategories.isNotEmpty()) {
-                            LibraryGroup.UNGROUPED
-                        } else {
-                            groupType
-                        },
+                        displayedGroup,
                         showHiddenCategories,
                         // KMK <--
                     )
@@ -333,11 +326,14 @@ class LibraryScreenModel(
                     }
                 // KMK <--
             }
-                .collectLatest {
+                // KMK -->
+                .collectLatest { (displayedGroup, favorites) ->
                     mutableState.update { state ->
                         state.copy(
                             isLoading = false,
-                            groupedFavorites = it,
+                            groupedFavorites = favorites,
+                            displayedGroup = displayedGroup,
+                            // KMK <--
                         )
                     }
                 }
@@ -1799,7 +1795,8 @@ class LibraryScreenModel(
         val libraryData: LibraryData = LibraryData(),
         private val activeCategoryIndex: Int = 0,
         // KMK -->
-        val subcategories: Map<Long, Subcategories> = emptyMap(),
+        val displayedGroup: Int = LibraryGroup.BY_DEFAULT,
+        val subcategories: Map<String, Subcategories> = emptyMap(),
         private val activeCategoryId: Long? = null,
         // KMK <--
         private val groupedFavorites: Map<Category, List</* LibraryItem */ Long>> = emptyMap(),
@@ -1865,16 +1862,16 @@ class LibraryScreenModel(
             if (categoryId == null) return emptyList()
             val category = displayedCategories.find { it.id == categoryId } ?: return emptyList()
             // KMK -->
-            return getItemsForCategory(category).filterNot { it.section?.collapsed == true }
+            return getItemsForCategory(category)
             // KMK <--
         }
 
         // KMK -->
-        fun getItemsForCategory(category: Category, toggle: (String) -> Unit = {}): List<LibraryItem> {
-            val items = parentItems(category)
-            if (groupType != LibraryGroup.BY_DEFAULT) return items
-            return subcategories[category.id]?.current?.arrange(items, toggle) ?: items
-        }
+        fun subcategoriesFor(category: Category): Subcategories =
+            subcategories[subcategoryKey(displayedGroup, category.id)] ?: Subcategories()
+
+        fun getItemsForCategory(category: Category): List<LibraryItem> =
+            subcategoriesFor(category).arrange(parentItems(category))
 
         fun parentItems(category: Category): List<LibraryItem> {
             // KMK <--

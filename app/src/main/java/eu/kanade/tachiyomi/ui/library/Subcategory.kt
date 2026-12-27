@@ -26,7 +26,29 @@ enum class Condition(val label: dev.icerock.moko.resources.StringResource) {
     }
 }
 
-class LibrarySection(val label: String, val collapsed: Boolean, val toggle: () -> Unit)
+enum class SecondaryGroup {
+    Subcategories,
+    Source,
+    Status,
+    Genre,
+    Language,
+    Author,
+    Ungrouped,
+    ;
+
+    fun key(item: LibraryItem): String = when (this) {
+        Source -> item.libraryManga.manga.source.toString()
+        Status -> item.libraryManga.manga.status.toString()
+        Genre -> item.libraryManga.manga.genre?.firstOrNull()
+        Language -> item.subLanguage
+        Author -> item.libraryManga.manga.author
+        else -> null
+    }.orEmpty().trim()
+}
+
+// Preserve the original numeric JSON keys. Virtual tabs can share IDs with real categories.
+fun subcategoryKey(groupType: Int, id: Long): String =
+    if (groupType == tachiyomi.domain.library.model.LibraryGroup.BY_DEFAULT) id.toString() else "$groupType:$id"
 
 @Serializable
 data class Subcategory(
@@ -39,8 +61,6 @@ data class Subcategory(
     val sort: String = "parent",
     val reverse: Boolean = false,
     val order: List<Long> = emptyList(),
-    val group: String = "none",
-    val collapsed: Set<String> = emptySet(),
 ) {
     fun includes(item: LibraryItem): Boolean {
         if (!smart) return item.id in members
@@ -50,7 +70,7 @@ data class Subcategory(
 
     fun visible(item: LibraryItem) = includes(item) && filters.all { (key, value) -> key.test(item) == value }
 
-    fun arrange(items: List<LibraryItem>, toggle: (String) -> Unit = {}): List<LibraryItem> {
+    fun arrange(items: List<LibraryItem>): List<LibraryItem> {
         val matches = items.filter(::visible)
         val sorted = when (sort) {
             "title" -> matches.sortedBy { it.libraryManga.manga.title.lowercase() }
@@ -64,20 +84,7 @@ data class Subcategory(
             }
             else -> matches
         }
-        val ordered = if (reverse) sorted.asReversed() else sorted
-        if (group == "none") return ordered
-        return ordered.groupBy {
-            when (group) {
-                "status" -> it.subStatus
-                "genre" -> it.libraryManga.manga.genre?.firstOrNull()
-                "author" -> it.libraryManga.manga.author
-                "language" -> it.subLanguage
-                else -> it.subSource
-            }.orEmpty().ifBlank { "—" }
-        }.flatMap { (label, entries) ->
-            val section = LibrarySection(label, label in collapsed) { toggle(label) }
-            entries.map { it.copy(section = section) }
-        }
+        return if (reverse) sorted.asReversed() else sorted
     }
 }
 
@@ -85,7 +92,18 @@ data class Subcategory(
 data class Subcategories(
     val entries: List<Subcategory> = emptyList(),
     val selected: String? = null,
+    val grouping: SecondaryGroup = SecondaryGroup.Subcategories,
+    val groupKey: String? = null,
 ) {
     val current get() = entries.find { it.name == selected }
+
+    fun withGrouping(mode: SecondaryGroup) =
+        if (grouping == mode) this else copy(grouping = mode, groupKey = null)
+
+    fun arrange(items: List<LibraryItem>): List<LibraryItem> = when (grouping) {
+        SecondaryGroup.Subcategories -> current?.arrange(items) ?: items
+        SecondaryGroup.Ungrouped -> items
+        else -> if (groupKey == null) items else items.filter { grouping.key(it) == groupKey }
+    }
 }
 // KMK <--
