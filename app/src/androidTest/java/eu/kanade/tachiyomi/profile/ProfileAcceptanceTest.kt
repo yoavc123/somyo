@@ -174,6 +174,36 @@ class ProfileAcceptanceTest {
             val page = checkNotNull(download.findFile("001.jpg"))
             assertTrue(page.openInputStream().use { it.readBytes().contentEquals(byteArrayOf(1, 2, 3, 4)) })
         }
+
+        // Re-favorite for a synthetic duplicate. A skip and a file conflict must keep the source.
+        db.mangasQueries.setTransferLibraryMembership(true, original._id)
+        val sourceChapter = db.chaptersQueries.getChapterByUrlAndMangaId("/transfer-chapter", original._id).executeAsOne()
+        db.chaptersQueries.mergeTransferProgress(true, false, 11L, sourceChapter._id)
+        val readdedDir = checkNotNull(sourceDir.createDirectory(provider.getChapterDirName("Chapter 1", null, "/transfer-chapter")))
+        val readdedPage = checkNotNull(readdedDir.createFile("001.jpg"))
+        readdedPage.openOutputStream().use { it.write(byteArrayOf(9, 9, 9)) }
+        val duplicate = ProfileTitleTransfer.prepare(app, listOf(original._id), targetProfile.id, "4321")
+        assertTrue(duplicate.titles.single().duplicate)
+        val skipped = ProfileTitleTransfer.execute(app, duplicate, mapOf(original._id to DuplicateTransferChoice.Skip))
+        assertEquals(1, skipped.skipped)
+        assertTrue(db.mangasQueries.getMangaById(original._id).executeAsOne().favorite)
+        val conflict = ProfileTitleTransfer.execute(app, duplicate, mapOf(original._id to DuplicateTransferChoice.Merge))
+        assertEquals(1, conflict.failures.size)
+        assertTrue(db.mangasQueries.getMangaById(original._id).executeAsOne().favorite)
+        assertTrue(readdedPage.openInputStream().use { it.readBytes().contentEquals(byteArrayOf(9, 9, 9)) })
+
+        readdedPage.openOutputStream().use { it.write(byteArrayOf(1, 2, 3, 4)) }
+        val merged = ProfileTitleTransfer.execute(app, duplicate, mapOf(original._id to DuplicateTransferChoice.Merge))
+        assertEquals(1, merged.moved)
+        assertTrue(merged.failures.isEmpty())
+        assertFalse(db.mangasQueries.getMangaById(original._id).executeAsOne().favorite)
+        ProfileTransferTarget(app, targetProfile.id).use { target ->
+            val transferred = target.database.mangasQueries.getMangaByUrlAndSource("/transfer-test", source.id).executeAsOne()
+            val chapter = target.database.chaptersQueries.getChapterByUrlAndMangaId("/transfer-chapter", transferred._id).executeAsOne()
+            assertTrue(chapter.read)
+            assertTrue(chapter.bookmark)
+            assertEquals(11L, chapter.last_page_read)
+        }
     }
 
     // The host runs these phases in separate app processes on a disposable installation.
