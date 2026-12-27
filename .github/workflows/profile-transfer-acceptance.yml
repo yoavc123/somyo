@@ -39,6 +39,8 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Start disposable emulator
         run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          adb version
           export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
           mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --name somyo-transfer --package 'system-images;android-35;google_apis;x86_64' --force
