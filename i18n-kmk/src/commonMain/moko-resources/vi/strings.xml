@@ -195,7 +195,7 @@
     <string name="discord_accounts">Tài khoản Discord</string>
     <string name="active_account">Tài khoản đang hoạt động</string>
     <string name="login_failed">Đăng nhập không thành công</string>
-    <string name="discord_app_description">Komikku - ứng dụng đọc truyện tranh</string>
+    <string name="discord_app_description">Somyo - ứng dụng đọc truyện tranh</string>
     <string name="pref_discord_custom_message_summary">Tin nhắn tùy chỉnh sẽ được hiển thị trên Discord</string>
     <string name="pref_discord_show_progress">Hiển thị tiến độ</string>
     <string name="pref_discord_show_progress_summary">Hiển thị chương đang đọc hiện tại</string>

@@ -39,7 +39,7 @@ class AppUpdateChecker(
                     isPreview = isPreviewBuildType || peekIntoPreview,
                     commitCount = BuildConfig.COMMIT_COUNT.toInt(),
                     versionName = BuildConfig.VERSION_NAME,
-                    repository = getGithubRepo(peekIntoPreview),
+                    repository = GITHUB_REPO,
                     forceCheck = forceCheck,
                     // KMK -->
                     // "What's coming" lists all upcoming changes, real updates go one version at a time
@@ -89,7 +89,7 @@ class AppUpdateChecker(
                     isPreview = isPreviewBuildType || peekIntoPreview,
                     commitCount = BuildConfig.COMMIT_COUNT.toInt(),
                     versionName = BuildConfig.VERSION_NAME,
-                    repository = getGithubRepo(peekIntoPreview),
+                    repository = GITHUB_REPO,
                 ),
             )
         }
@@ -97,14 +97,7 @@ class AppUpdateChecker(
     // KMK <--
 }
 
-val GITHUB_REPO: String by lazy { getGithubRepo() }
-
-fun getGithubRepo(peekIntoPreview: Boolean = false): String =
-    if (isPreviewBuildType || peekIntoPreview) {
-        "komikku-app/komikku-preview"
-    } else {
-        "komikku-app/komikku"
-    }
+const val GITHUB_REPO = "yoavc123/somyo"
 
 val RELEASE_TAG: String by lazy { getReleaseTag() }
 

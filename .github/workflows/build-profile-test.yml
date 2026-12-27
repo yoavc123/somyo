@@ -20,6 +20,6 @@ jobs:
       - run: sh gradlew spotlessCheck assembleDebug
       - uses: actions/upload-artifact@v7
         with:
-          name: komikku-profiles-debug
+          name: somyo-profiles-debug
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error

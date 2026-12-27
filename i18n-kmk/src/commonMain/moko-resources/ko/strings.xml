@@ -201,7 +201,7 @@
     <string name="discord_status_scrolling">훑어보는 중</string>
     <string name="discord_status_messing">만지작거리는 중</string>
     <string name="discord_download_button">%s에서 읽기</string>
-    <string name="discord_app_description">Komikku - 만화 리더 앱</string>
+    <string name="discord_app_description">Somyo - 만화 리더 앱</string>
     <string name="pref_category_discord_customization">Discord 사용자 지정</string>
     <string name="pref_discord_custom_message_summary">Discord에 표시될 사용자 지정 메시지</string>
     <string name="pref_discord_show_progress_summary">현재 읽고 있는 챕터 표시</string>

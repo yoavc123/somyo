@@ -197,7 +197,7 @@
     <string name="discord_status_scrolling">স্ক্রোল করছেন</string>
     <string name="discord_status_messing">ঘাঁটাঘাঁটি করছেন</string>
     <string name="discord_download_button">%s-এ পড়ুন</string>
-    <string name="discord_app_description">Komikku - একটি মাঙ্গা রিডার অ্যাপ</string>
+    <string name="discord_app_description">Somyo - একটি মাঙ্গা রিডার অ্যাপ</string>
     <string name="pref_category_discord_customization">Discord কাস্টমাইজেশন</string>
     <string name="pref_discord_custom_message">কাস্টম বার্তা</string>
     <string name="pref_discord_custom_message_summary">কাস্টম বার্তা যা Discord-এ প্রদর্শিত হবে</string>

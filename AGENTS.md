@@ -1,6 +1,6 @@
-# Komikku – AI Agent Guide
+# Somyo – AI Agent Guide
 
-Komikku is an Android manga reader (min SDK 26, target SDK 36, JVM target 17 / Kotlin) forked from **Mihon** + **TachiyomiSY**. `applicationId`: `app.komikku` (debug: `app.komikku.dev`).
+Somyo is an Android manga reader forked from Komikku (min SDK 26, target SDK 36, JVM target 17 / Kotlin) based on **Mihon** + **TachiyomiSY**. `applicationId`: `app.somyo` (debug: `app.somyo.dev`).
 
 Features: configurable reader, downloads/offline reading, trackers (MyAnimeList, AniList, Kitsu, MangaUpdates, Bangumi, Kavita, Komga, MangaDex, Shikimori, Suwayomi), recommendations, metadata editing, library categories/tags/filters, multi-source browsing and feed tabs.
 
@@ -10,7 +10,7 @@ Features: configurable reader, downloads/offline reading, trackers (MyAnimeList,
 |----------|-------------|---------|
 | Mihon | none (base code) | `MR` (`i18n/`) |
 | TachiyomiSY | `// SY -->` … `// SY <--` (legacy `// EXH` blocks also come from SY) | `SYMR` (`i18n-sy/`) |
-| **Komikku** (this repo) | `// KMK -->` … `// KMK <--` | `KMR` (`i18n-kmk/`) |
+| **Komikku** (upstream) | `// KMK -->` … `// KMK <--` | `KMR` (`i18n-kmk/`) |
 
 ---
 
@@ -32,7 +32,7 @@ To open a pull request and handle its reviews and CI, use the `pull-request` ski
 
 ### Fork markers
 
-Every Komikku addition or modification to existing code **must** be wrapped:
+Every Somyo addition or modification to existing code **must** be wrapped:
 
 ```kotlin
 // KMK -->
@@ -168,7 +168,7 @@ Reference: `domain/src/main/java/tachiyomi/domain/category/interactor/HideCatego
 
 Build types (`applicationIdSuffix`): `debug` (`.dev`), `release`, `releaseTest` (`.rt`), `foss` (`.foss`), `preview` (`.beta`, CI default), `benchmark` (`.benchmark`).
 
-`preview` is Komikku's Beta channel, and the same build type upstream calls `nightly` (mihon renamed its `preview` to `nightly` in mihonapp/mihon#3760). Komikku keeps the name `preview`: CI and komikku-app/komikku-preview build it with `assemblePreview`, so when picking upstream code, read `nightly` / `isNightlyBuildType` as `preview` / `isPreviewBuildType`.
+`preview` is Komikku's Beta channel, and the same build type upstream calls `nightly` (mihon renamed its `preview` to `nightly` in mihonapp/mihon#3760). Komikku keeps the name `preview`: Somyo CI builds it with `assemblePreview`, so when picking upstream code, read `nightly` / `isNightlyBuildType` as `preview` / `isPreviewBuildType`.
 
 Gradle `-P` flags (`gradle/build-logic/src/main/kotlin/mihon/gradle/BuildConfig.kt`):
 

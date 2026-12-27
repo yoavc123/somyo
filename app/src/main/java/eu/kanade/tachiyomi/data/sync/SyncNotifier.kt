@@ -30,7 +30,7 @@ class SyncNotifier(private val context: Context) {
     private val progressNotificationBuilder = context.notificationBuilder(
         Notifications.CHANNEL_SYNC_LIBRARY,
     ) {
-        setSmallIcon(R.drawable.ic_komikku)
+        setSmallIcon(R.drawable.ic_somyo_notification)
         setColor(ContextCompat.getColor(context, R.color.ic_launcher))
         // KMK -->
         setLargeIcon(context.getAppLogoBitmap())
@@ -43,7 +43,7 @@ class SyncNotifier(private val context: Context) {
     private val completeNotificationBuilder = context.notificationBuilder(
         Notifications.CHANNEL_SYNC_LIBRARY,
     ) {
-        setSmallIcon(R.drawable.ic_komikku)
+        setSmallIcon(R.drawable.ic_somyo_notification)
         setColor(ContextCompat.getColor(context, R.color.ic_launcher))
         // KMK -->
         setLargeIcon(context.getAppLogoBitmap())
