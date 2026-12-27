@@ -164,7 +164,7 @@ internal fun ProfileOperationDialog(
 }
 
 @Composable
-private fun PinInput(value: String, onChange: (String) -> Unit, error: Boolean) {
+internal fun PinInput(value: String, onChange: (String) -> Unit, error: Boolean) {
     OutlinedTextField(
         value = value,
         onValueChange = { onChange(it.filter { digit -> digit in '0'..'9' }.take(12)) },

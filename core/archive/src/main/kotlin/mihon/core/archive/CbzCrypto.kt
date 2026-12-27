@@ -158,6 +158,20 @@ object CbzCrypto {
         return decrypt(securityPreferences.sqlPassword.get(), AliasSql)
     }
 
+    // KMK -->
+    // The transfer service opens an explicitly authenticated, inactive profile. Never switch the
+    // active profile's SecurityPreferences to obtain that profile's database password.
+    fun decryptProfileSqlPassword(encryptedPassword: String): ByteArray {
+        require(encryptedPassword.isNotBlank())
+        return decrypt(encryptedPassword, AliasSql)
+    }
+
+    fun decryptProfileArchivePassword(encryptedPassword: String): ByteArray {
+        require(encryptedPassword.isNotBlank())
+        return decrypt(encryptedPassword, AliasCbz)
+    }
+    // KMK <--
+
     fun isPasswordSet(): Boolean {
         return securityPreferences.cbzPassword.get().isNotEmpty()
     }

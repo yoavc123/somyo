@@ -14,8 +14,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -117,6 +119,9 @@ data object LibraryTab : Tab {
         val state by screenModel.state.collectAsState()
 
         val snackbarHostState = remember { SnackbarHostState() }
+        // KMK -->
+        var transferIds by remember { mutableStateOf<List<Long>>(emptyList()) }
+        // KMK <--
 
         val onClickRefresh: (Category?) -> Boolean = { category ->
             // SY -->
@@ -202,6 +207,11 @@ data object LibraryTab : Tab {
                     onDownloadClicked = screenModel::performDownloadAction
                         .takeIf { state.selectedManga.fastAll { !it.isLocal() } },
                     onDeleteClicked = screenModel::openDeleteMangaDialog,
+                    // KMK -->
+                    onMoveToProfileClicked = {
+                        transferIds = state.selectedManga.map { it.id }.distinct()
+                    }.takeIf { state.selection.isNotEmpty() },
+                    // KMK <--
                     onMigrateClicked = {
                         val selection = state
                             // KMK -->
@@ -450,6 +460,19 @@ data object LibraryTab : Tab {
             setStatusCancelling = { screenModel.recommendationSearch.status.value = SearchStatus.Cancelling },
         )
         // SY <--
+
+        // KMK -->
+        if (transferIds.isNotEmpty()) {
+            eu.kanade.tachiyomi.profile.ProfileTitleTransferSheet(
+                mangaIds = transferIds,
+                onDismiss = { transferIds = emptyList() },
+                onComplete = {
+                    transferIds = emptyList()
+                    screenModel.clearSelection()
+                },
+            )
+        }
+        // KMK <--
 
         BackHandler(enabled = state.selectionMode || state.searchQuery != null) {
             when {

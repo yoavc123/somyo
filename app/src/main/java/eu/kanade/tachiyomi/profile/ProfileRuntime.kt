@@ -100,7 +100,7 @@ internal object ProfileRuntime {
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
 
     suspend fun switch(activity: Activity, target: String) {
-        check(!switching && target != id)
+        check(!switching && !ProfileTitleTransfer.isRunning && target != id)
         switching = true
         try {
             Injekt.get<DownloadManager>().pauseDownloads()

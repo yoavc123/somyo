@@ -320,3 +320,8 @@ SELECT * FROM mangas;
 
 deleteById:
 DELETE FROM mangas WHERE _id = :id;
+
+-- KMK -->
+setTransferLibraryMembership:
+UPDATE mangas SET favorite = :favorite WHERE _id = :mangaId;
+-- KMK <--
