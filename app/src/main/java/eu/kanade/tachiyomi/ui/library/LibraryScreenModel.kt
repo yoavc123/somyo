@@ -174,33 +174,7 @@ class LibraryScreenModel(
     private var recommendationSearchJob: Job? = null
     // SY <--
 
-    // KMK -->
-    private val subPreference = Injekt.get<tachiyomi.core.common.preference.PreferenceStore>()
-        .getString("library_subcategories_v1", "{}")
-    private val subJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
-
-    fun toggleSection(id: Long, label: String) {
-        val parent = state.value.subcategories[id] ?: return
-        val child = parent.current ?: return
-        val collapsed = if (label in child.collapsed) child.collapsed - label else child.collapsed + label
-        val updated = parent.entries.map { if (it == child) child.copy(collapsed = collapsed) else it }
-        saveSubcategories(id, parent.copy(entries = updated))
-    }
-
-    fun saveSubcategories(id: Long, value: Subcategories) {
-        val updated = state.value.subcategories + (id to value)
-        subPreference.set(subJson.encodeToString(updated))
-        mutableState.update { it.copy(subcategories = updated) }
-    }
-    // KMK <--
-
     init {
-        // KMK -->
-        val saved = runCatching {
-            subJson.decodeFromString<Map<Long, Subcategories>>(subPreference.get())
-        }.getOrDefault(emptyMap())
-        mutableState.update { it.copy(subcategories = saved) }
-        // KMK <--
         mutableState.update { state ->
             state.copy(activeCategoryIndex = libraryPreferences.lastUsedCategory.get())
         }
@@ -809,42 +783,28 @@ class LibraryScreenModel(
             getLibraryManga.subscribe(),
             getLibraryItemPreferencesFlow(),
             downloadCache.changes,
-            // KMK -->
-            state.map { snapshot ->
-                snapshot.subcategories.values.any { parent ->
-                    parent.entries.any { Condition.Downloaded in it.rules || Condition.Downloaded in it.filters }
-                }
-            }.distinctUntilChanged(),
-        ) { libraryManga, preferences, _, needsDownloads ->
-            // KMK <--
+        ) { libraryManga, preferences, _ ->
             libraryManga.map { manga ->
                 // Display mode based on user preference: take it from global library setting or category
                 // KMK -->
                 val source = sourceManager.getOrStub(manga.manga.source)
                 // KMK <--
-                // KMK -->
-                val downloads = if (preferences.downloadBadge || needsDownloads) {
-                    // SY -->
-                    if (manga.manga.source == MERGED_SOURCE_ID) {
-                        // FIXME: N+1 performance issues.
-                        //  Should include all the merged references in library query instead.
-                        getMergedMangaById.await(manga.manga.id)
-                            .sumOf { downloadManager.getDownloadCount(it) }.toLong()
-                    } else {
-                        // SY <--
-                        downloadManager.getDownloadCount(manga.manga).toLong()
-                    }
-                } else {
-                    0L
-                }
                 LibraryItem(
                     libraryManga = manga,
-                    subStatus = preferencesContextStatus(manga.manga.status),
-                    subSource = source.name,
-                    subLanguage = source.lang,
-                    availableOffline = manga.manga.isLocal() || downloads > 0,
-                    downloadCount = if (preferences.downloadBadge) downloads else 0L,
-                    // KMK <--
+                    downloadCount = if (preferences.downloadBadge) {
+                        // SY -->
+                        if (manga.manga.source == MERGED_SOURCE_ID) {
+                            // FIXME: N+1 performance issues.
+                            //  Should include all the merged references in library query instead.
+                            getMergedMangaById.await(manga.manga.id)
+                                .sumOf { downloadManager.getDownloadCount(it) }.toLong()
+                        } else {
+                            // SY <--
+                            downloadManager.getDownloadCount(manga.manga).toLong()
+                        }
+                    } else {
+                        0
+                    },
                     unreadCount = if (preferences.unreadBadge) {
                         manga.unreadCount
                     } else {
@@ -1681,19 +1641,14 @@ class LibraryScreenModel(
     }
 
     // KMK -->
-    private fun preferencesContextStatus(status: Long) =
-        preferences.context.stringResource(statusMap[status]?.first ?: MR.strings.unknown)
-
-    private val statusMap by lazy {
-        mapOf(
-            SManga.ONGOING.toLong() to (MR.strings.ongoing to 1L),
-            SManga.COMPLETED.toLong() to (MR.strings.completed to 2L),
-            SManga.PUBLISHING_FINISHED.toLong() to (MR.strings.publishing_finished to 3L),
-            SManga.LICENSED.toLong() to (MR.strings.licensed to 4L),
-            SManga.ON_HIATUS.toLong() to (MR.strings.on_hiatus to 5L),
-            SManga.CANCELLED.toLong() to (MR.strings.cancelled to 6L),
-        )
-    }
+    private val statusMap = mapOf(
+        SManga.ONGOING.toLong() to (MR.strings.ongoing to 1L),
+        SManga.COMPLETED.toLong() to (MR.strings.completed to 2L),
+        SManga.PUBLISHING_FINISHED.toLong() to (MR.strings.publishing_finished to 3L),
+        SManga.LICENSED.toLong() to (MR.strings.licensed to 4L),
+        SManga.ON_HIATUS.toLong() to (MR.strings.on_hiatus to 5L),
+        SManga.CANCELLED.toLong() to (MR.strings.cancelled to 6L),
+    )
     // KMK <--
 
     fun runRecommendationSearch(selection: List<Manga>) {
@@ -1799,7 +1754,6 @@ class LibraryScreenModel(
         val libraryData: LibraryData = LibraryData(),
         private val activeCategoryIndex: Int = 0,
         // KMK -->
-        val subcategories: Map<Long, Subcategories> = emptyMap(),
         private val activeCategoryId: Long? = null,
         // KMK <--
         private val groupedFavorites: Map<Category, List</* LibraryItem */ Long>> = emptyMap(),
@@ -1864,20 +1818,10 @@ class LibraryScreenModel(
         fun getItemsForCategoryId(categoryId: Long?): List<LibraryItem> {
             if (categoryId == null) return emptyList()
             val category = displayedCategories.find { it.id == categoryId } ?: return emptyList()
-            // KMK -->
-            return getItemsForCategory(category).filterNot { it.section?.collapsed == true }
-            // KMK <--
+            return getItemsForCategory(category)
         }
 
-        // KMK -->
-        fun getItemsForCategory(category: Category, toggle: (String) -> Unit = {}): List<LibraryItem> {
-            val items = parentItems(category)
-            if (groupType != LibraryGroup.BY_DEFAULT) return items
-            return subcategories[category.id]?.current?.arrange(items, toggle) ?: items
-        }
-
-        fun parentItems(category: Category): List<LibraryItem> {
-            // KMK <--
+        fun getItemsForCategory(category: Category): List<LibraryItem> {
             return groupedFavorites[category].orEmpty().fastMapNotNull { libraryData.favoritesById[it] }
         }
 
