@@ -15,11 +15,6 @@ data class LibraryItem(
     val isLocal: Boolean = false,
     val sourceLanguage: String = "",
     // KMK -->
-    val section: LibrarySection? = null,
-    val subStatus: String = "",
-    val subSource: String = "",
-    val subLanguage: String = "",
-    val availableOffline: Boolean = false,
     val useLangIcon: Boolean = true,
     val source: Source? = null,
     // KMK <--
