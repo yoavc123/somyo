@@ -246,6 +246,23 @@ class GetApplicationReleaseTest {
     }
 
     @Test
+    fun `Somyo stable and preview releases never cross channels`() = runTest {
+        val stable = release("v2.0.0")
+        val preview = release("r2000", preRelease = true)
+        coEvery { releaseService.releaseNotes(any()) } returns listOf(
+            release("r9000"),
+            release("benchmark-main-r3000"),
+            stable,
+            preview,
+        )
+
+        getApplicationRelease.await(stableArguments("v1.0.0")) shouldBe
+            GetApplicationRelease.Result.NewUpdate(listOf(stable).getLatest()!!)
+        getApplicationRelease.await(previewArguments(1000)) shouldBe
+            GetApplicationRelease.Result.NewUpdate(listOf(preview).getLatest()!!)
+    }
+
+    @Test
     fun `When a preview release tag is not a commit count expect it skipped`() = runTest {
         val next = release("r2000")
         coEvery { releaseService.releaseNotes(any()) } returns listOf(release("r12.4"), next)

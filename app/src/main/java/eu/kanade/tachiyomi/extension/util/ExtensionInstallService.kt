@@ -33,7 +33,7 @@ class ExtensionInstallService : Service() {
 
     override fun onCreate() {
         val notification = notificationBuilder(Notifications.CHANNEL_EXTENSIONS_UPDATE) {
-            setSmallIcon(R.drawable.ic_komikku)
+            setSmallIcon(R.drawable.ic_somyo_notification)
             setColor(ContextCompat.getColor(applicationContext, R.color.ic_launcher))
             // KMK -->
             setLargeIcon(applicationContext.getAppLogoBitmap())

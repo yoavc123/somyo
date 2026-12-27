@@ -211,7 +211,9 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
 
+                <!-- Existing tracker OAuth registrations still use the legacy scheme. -->
                 <data android:scheme="komikku" />
+                <data android:scheme="somyo" />
                 <data android:scheme="mihon" />
 
                 <data android:host="anilist-auth" />

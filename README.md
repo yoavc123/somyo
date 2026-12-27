@@ -1,41 +1,28 @@
 <div align="center">
 
-<a href="https://komikku-app.github.io">
-  <img width=200px height=200px src="./.github/readme-images/app-icon.png"/>
-</a><br/>
-<a href="https://trendshift.io/repositories/13696" target="_blank"><img src="https://trendshift.io/api/badge/repositories/13696" alt="komikku-app%2Fkomikku | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
- <h1 align="center"> Komikku </h1>
+<img width="200" height="200" src="./assets/icon.svg" alt="Somyo logo"/>
 
-| Releases | Preview |
-|----------|---------|
-| <div align="center"> [![GitHub downloads](https://img.shields.io/github/downloads/komikku-app/komikku/latest/total?label=Latest%20Downloads&labelColor=27303D&color=0D1117&logo=github&logoColor=FFFFFF&style=flat)](https://github.com/komikku-app/komikku/releases/latest) [![GitHub downloads](https://img.shields.io/github/downloads/komikku-app/komikku/total?label=Total%20Downloads&labelColor=27303D&color=0D1117&logo=github&logoColor=FFFFFF&style=flat)](https://github.com/komikku-app/komikku/releases) [![Stable build](https://img.shields.io/github/actions/workflow/status/komikku-app/komikku/build_release.yml?labelColor=27303D&label=Stable&labelColor=06599d&color=043b69)](https://github.com/komikku-app/komikku/actions/workflows/build_release.yml) | <div align="center"> [![GitHub downloads](https://img.shields.io/github/downloads/komikku-app/komikku-preview/latest/total?label=Latest%20Downloads&labelColor=27303D&color=0D1117&logo=github&logoColor=FFFFFF&style=flat)](https://github.com/komikku-app/komikku-preview/releases/latest) [![GitHub downloads](https://img.shields.io/github/downloads/komikku-app/komikku-preview/total?label=Total%20Downloads&labelColor=27303D&color=0D1117&logo=github&logoColor=FFFFFF&style=flat)](https://github.com/komikku-app/komikku-preview/releases) [![Preview build](https://img.shields.io/github/actions/workflow/status/komikku-app/komikku-preview/build_app.yml?labelColor=27303D&label=Preview&labelColor=2c2c47&color=1c1c39)](https://github.com/komikku-app/komikku-preview/actions/workflows/build_app.yml) |
+# Somyo
 
-*Requires Android 8.0 or higher.*
+A free and open-source Android manga and comic reader, forked from [Komikku](https://github.com/komikku-app/komikku) (which builds on Mihon and TachiyomiSY).
 
-[![Discord](https://img.shields.io/discord/1242381704459452488.svg?label=&labelColor=6A7EC2&color=7389D8&logo=discord&logoColor=FFFFFF)](https://discord.gg/85jB7V5AJR)
-[![CI](https://img.shields.io/github/actions/workflow/status/komikku-app/komikku/build_push.yml?labelColor=27303D&label=CI)](https://github.com/komikku-app/komikku/actions/workflows/build_push.yml)
-[![License: Apache-2.0](https://img.shields.io/github/license/komikku-app/komikku?labelColor=27303D&color=0877d2)](/LICENSE)
-[![Translation status](https://img.shields.io/weblate/progress/komikku-app?labelColor=27303D&color=946300)](https://hosted.weblate.org/engage/komikku-app/)
+[![Releases](https://img.shields.io/github/v/release/yoavc123/somyo)](https://github.com/yoavc123/somyo/releases)
+[![CI](https://img.shields.io/github/actions/workflow/status/yoavc123/somyo/build_pull_request.yml?label=CI)](https://github.com/yoavc123/somyo/actions)
+[![License: Apache-2.0](https://img.shields.io/github/license/yoavc123/somyo)](./LICENSE)
+
+Requires Android 8.0 or higher.
+
+</div>
 
 ## Download
 
-[![Stable](https://img.shields.io/github/release/komikku-app/komikku.svg?maxAge=3600&label=Stable&labelColor=06599d&color=043b69)](https://github.com/komikku-app/komikku/releases/latest)
-[![Preview](https://img.shields.io/github/v/release/komikku-app/komikku-preview.svg?maxAge=3600&label=Preview&labelColor=2c2c47&color=1c1c39)](https://github.com/komikku-app/komikku-preview/releases/latest)
+Get Somyo builds from [this repository's releases](https://github.com/yoavc123/somyo/releases).
 
-*Requires Android 8.0 or higher.*
-
-[![Sponsor me on GitHub](https://custom-icon-badges.demolab.com/badge/-Sponsor-ea4aaa?style=for-the-badge&logo=heart&logoColor=white)](https://github.com/sponsors/cuong-tran "Sponsor me on GitHub")
-
-<div align="left">
-A free and open source manga reader which is based off TachiyomiSY & Mihon/Tachiyomi. This fork is meant to provide new & useful features while regularly take features/updates from Mihon or other forks like SY, J2K and Neko...
-
-![screenshots of app](./.github/readme-images/screens.png)
-
-<div align="left">
+**Migrating from older Somyo builds:** the Android package is now `app.somyo` (previously `app.komikku`). Android treats it as a separate app. Export backups for your profiles first, restore them in Somyo, and verify your library and downloads before removing the old app. Device-local data and login sessions are not automatically migrated.
 
 ## Features
 
-### Komikku's unique features:
+### Features inherited from Komikku:
 - `Suggestions` automatically showing source-website's recommendations / suggestions / related to current entry for all sources.
 - `Hidden categories` to hide yours things from *nosy* people.
 - `Auto theme color` based on each entry's cover for entry View & Reader.
@@ -134,10 +121,10 @@ Pull requests are welcome. For major changes, please open an issue first to disc
 
 <details><summary>Issues</summary>
 
-[Website](https://komikku-app.github.io/)
+[Somyo repository](https://github.com/yoavc123/somyo) · [Upstream Komikku guides](https://komikku-app.github.io/)
 
-1. **Before reporting a new issue, take a look at the [FAQ](https://komikku-app.github.io/docs/faq/general), the [changelog](https://github.com/komikku-app/komikku/releases) and the already opened [issues](https://github.com/komikku-app/komikku/issues).**
-2. If you are unsure, ask here: [![Discord](https://img.shields.io/discord/1242381704459452488.svg?label=&labelColor=6A7EC2&color=7389D8&logo=discord&logoColor=FFFFFF)](https://discord.gg/85jB7V5AJR)
+1. **Before reporting a new issue, take a look at the [FAQ](https://komikku-app.github.io/docs/faq/general), the [changelog](https://github.com/yoavc123/somyo/releases) and the already opened [issues](https://github.com/yoavc123/somyo/issues).**
+2. For Somyo-specific questions, use this repository’s issues. The upstream Discord is for Komikku.
 
 </details>
 
@@ -151,7 +138,7 @@ Pull requests are welcome. For major changes, please open an issue first to disc
 * If it could be device-dependent, try reproducing on another device (if possible)
 * Don't group unrelated requests into one issue
 
-Use the [issue forms](https://github.com/komikku-app/komikku/issues/new/choose) to submit a bug.
+Use the [issue forms](https://github.com/yoavc123/somyo/issues/new/choose) to submit a bug.
 
 </details>
 
@@ -181,13 +168,17 @@ Thank you to all the people who have contributed!
     <img src="https://contrib.rocks/image?repo=komikku-app/komikku" alt="Komikku app contributors" title="Komikku app contributors" width="800"/>
 </a>
 
-![Visitor Count](https://count.getloli.com/get/@komikku-app?theme=capoo-2)
+
 
 ### Disclaimer
 
 The developer(s) of this application does not have any affiliation with the content providers available, and this application hosts zero content.
 
 <div align="left">
+
+## Privacy and integrations
+
+Somyo's default builds do not include upstream Firebase telemetry. Optional tracker sign-ins and extension repositories contact their respective services; the tracker callbacks and extension API identifiers are retained for compatibility. Discord rich presence uses the upstream Discord application registration until a Somyo-specific one is available. Existing WebDAV folder defaults are retained to avoid disconnecting users from remote libraries. For upstream guidance, see the [Komikku documentation](https://komikku-app.github.io/). Report Somyo-specific concerns in this repository.
 
 ## License
 

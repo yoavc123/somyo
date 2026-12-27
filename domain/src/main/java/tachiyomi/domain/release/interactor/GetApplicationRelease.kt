@@ -24,7 +24,7 @@ class GetApplicationRelease(
         val currentVersion = arguments.currentVersion()
             ?: throw IllegalStateException("Can't parse the installed version name: ${arguments.versionName}")
         val newerReleases = service.releaseNotes(arguments)
-            .filter { !it.preRelease }
+            .filter { it.matchesChannel(arguments.isPreview) }
             .mapNotNull { release ->
                 parseReleaseVersion(arguments.isPreview, release.version)
                     ?.takeIf { compareReleaseVersions(it, currentVersion) > 0 }
@@ -48,7 +48,7 @@ class GetApplicationRelease(
     suspend fun awaitReleaseNotes(arguments: Arguments): Result {
         val currentVersion = arguments.currentVersion()
         val latest = service.releaseNotes(arguments)
-            .filter { !it.preRelease }
+            .filter { it.matchesChannel(arguments.isPreview) }
             .map { release -> release to parseReleaseVersion(arguments.isPreview, release.version) }
             .filter { (_, version) ->
                 // Keep every release if the installed version can't be parsed
@@ -98,6 +98,13 @@ class GetApplicationRelease(
         // KMK <--
     )
 
+    private fun Release.matchesChannel(isPreview: Boolean): Boolean =
+        !draft && if (isPreview) {
+            version.matches(Regex("r[0-9]+"))
+        } else {
+            !preRelease && version.startsWith("v")
+        }
+
     sealed interface Result {
         data class NewUpdate(val release: Release) : Result
         data object NoNewUpdate : Result
@@ -119,9 +126,9 @@ internal fun List<Release>.getLatest(): Release? {
 /**
  * Parses a version tag into comparable numbers, or null if it can't be parsed.
  *
- * Preview (beta) builds: releases in "komikku-app/komikku-preview" repo, tagged like "r1234".
+ * Preview (beta) builds: Somyo preview releases, tagged like "r1234".
  *
- * Release (stable) builds: releases in "komikku-app/komikku" repo, tagged like "v0.1.2". A suffix
+ * Release (stable) builds: Somyo stable releases, tagged like "v0.1.2". A suffix
  * after "-" (like the commit count of debug builds, "0.1.2-1234") is ignored.
  */
 internal fun parseReleaseVersion(isPreview: Boolean, versionTag: String): List<Int>? {
