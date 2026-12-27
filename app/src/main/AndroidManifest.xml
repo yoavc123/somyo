@@ -135,9 +135,6 @@
             android:process=":profile_switch"
             android:theme="@style/Theme.Tachiyomi.SplashScreen" />
         <activity
-            android:name=".profile.ProfilesActivity"
-            android:exported="false" />
-        <activity
             android:name=".profile.ProfileUnlockActivity"
             android:exported="false" />
         <!-- KMK -->

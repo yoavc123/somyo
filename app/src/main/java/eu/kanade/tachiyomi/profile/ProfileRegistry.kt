@@ -3,6 +3,8 @@ package eu.kanade.tachiyomi.profile
 // KMK -->
 import android.content.Context
 import android.util.AtomicFile
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -28,6 +30,8 @@ internal data class ProfileState(
 
 internal class ProfileRegistry(private val directory: File, private val defaultName: String) {
     private val file = AtomicFile(File(directory, "registry.json"))
+    private val mutableState = MutableStateFlow(read())
+    val state = mutableState.asStateFlow()
 
     @Synchronized
     fun read(): ProfileState = try {
@@ -104,6 +108,7 @@ internal class ProfileRegistry(private val directory: File, private val defaultN
         try {
             stream.write(Json.encodeToString(ProfileState.serializer(), state).encodeToByteArray())
             file.finishWrite(stream)
+            mutableState.value = state
         } catch (e: Exception) {
             file.failWrite(stream)
             throw e

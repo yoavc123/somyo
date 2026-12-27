@@ -79,6 +79,29 @@ class ProfileAcceptanceTest {
         }
     }
 
+    @Test
+    fun profileRegistryPublishesManagementChanges() {
+        val directory = Files.createTempDirectory(app.cacheDir.toPath(), "grid-registry").toFile()
+        try {
+            val fixture = ProfileRegistry(directory, "Personal")
+            val profile = fixture.create("Manhwa")
+            assertEquals(listOf("Personal", "Manhwa"), fixture.state.value.profiles.map { it.name })
+
+            fixture.update(profile.id) { it.copy(name = "Manga") }
+            assertEquals("Manga", fixture.state.value.profiles.last().name)
+            fixture.setAskOnLaunch(true)
+            assertTrue(fixture.state.value.askOnLaunch)
+            fixture.update(profile.id) { it.copy(pin = ProfilePin.create("2468")) }
+            assertTrue(ProfilePin.matches("2468", checkNotNull(fixture.state.value.profiles.last().pin)))
+
+            fixture.delete(profile.id) { }
+            assertEquals(listOf("Personal"), fixture.state.value.profiles.map { it.name })
+            assertEquals(fixture.read(), fixture.state.value)
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
     // The host runs these phases in separate app processes on a disposable installation.
     @Test
     fun isolatedProfileData() = runBlocking {

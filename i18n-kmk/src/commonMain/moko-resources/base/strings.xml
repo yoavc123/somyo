@@ -248,6 +248,8 @@
     <string name="profiles_title">Profiles</string>
     <string name="profile_default_name">Personal</string>
     <string name="profile_add">Add profile</string>
+    <string name="profile_add_short">Add</string>
+    <string name="profile_manage">Manage profile</string>
     <string name="profile_name">Profile name</string>
     <string name="profile_active">Active profile</string>
     <string name="profile_locked">PIN protected</string>
