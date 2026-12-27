@@ -78,3 +78,13 @@ WHERE chapter_id = :chapterId;
 getReadDuration:
 SELECT coalesce(sum(time_read), 0)
 FROM history;
+
+-- KMK -->
+-- A retried transfer must not add the same duration again.
+mergeTransferHistory:
+INSERT INTO history(chapter_id, last_read, time_read)
+VALUES (:chapterId, :readAt, :timeRead)
+ON CONFLICT(chapter_id) DO UPDATE SET
+    last_read = max(coalesce(last_read, 0), coalesce(excluded.last_read, 0)),
+    time_read = max(time_read, excluded.time_read);
+-- KMK <--

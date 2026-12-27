@@ -47,6 +47,9 @@ fun MangaToolbar(
     onClickEditCategory: (() -> Unit)?,
     onClickRefresh: () -> Unit,
     onClickMigrate: (() -> Unit)?,
+    // KMK -->
+    onMoveToProfileClicked: (() -> Unit)? = null,
+    // KMK <--
     onClickEditNotes: () -> Unit,
     // SY -->
     onClickEditInfo: (() -> Unit)?,
@@ -176,6 +179,16 @@ fun MangaToolbar(
                             ),
                         )
                     }
+                    // KMK -->
+                    if (onMoveToProfileClicked != null) {
+                        add(
+                            AppBar.OverflowAction(
+                                title = stringResource(KMR.strings.profile_transfer_action),
+                                onClick = onMoveToProfileClicked,
+                            ),
+                        )
+                    }
+                    // KMK <--
                     if (onClickShare != null) {
                         add(
                             AppBar.OverflowAction(

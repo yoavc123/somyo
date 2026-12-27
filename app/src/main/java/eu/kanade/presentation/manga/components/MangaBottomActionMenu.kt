@@ -31,6 +31,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.RemoveDone
 import androidx.compose.material.icons.outlined.SwapCalls
@@ -266,6 +267,7 @@ fun LibraryBottomActionMenu(
     onMigrateClicked: () -> Unit,
     // KMK -->
     onMergeClicked: () -> Unit,
+    onMoveToProfileClicked: (() -> Unit)? = null,
     onSelectionUpdateClicked: () -> Unit,
     // KMK <--
     // SY -->
@@ -369,6 +371,17 @@ fun LibraryBottomActionMenu(
                         onClick = onMigrateClicked,
                     )
                 }
+                // KMK -->
+                if (onMoveToProfileClicked != null) {
+                    Button(
+                        title = stringResource(KMR.strings.profile_transfer_action),
+                        icon = Icons.Outlined.Person,
+                        toConfirm = false,
+                        onLongClick = { },
+                        onClick = onMoveToProfileClicked,
+                    )
+                }
+                // KMK <--
                 var overflowMenuOpen by remember { mutableStateOf(false) }
                 Button(
                     title = stringResource(MR.strings.label_more),

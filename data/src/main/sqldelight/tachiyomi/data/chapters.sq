@@ -168,3 +168,10 @@ WHERE _id = :chapterId;
 
 selectLastInsertedRowId:
 SELECT last_insert_rowid();
+
+-- KMK -->
+mergeTransferProgress:
+UPDATE chapters
+SET read = :read, bookmark = :bookmark, last_page_read = :lastPageRead
+WHERE _id = :chapterId;
+-- KMK <--

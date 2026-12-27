@@ -44,7 +44,14 @@ android {
 
     buildTypes {
         val debug = getByName("debug") {
-            applicationIdSuffix = ".dev"
+            // KMK -->
+            // Acceptance tests manipulate synthetic library data only under a disposable app ID.
+            applicationIdSuffix = if (providers.gradleProperty("profile-transfer-acceptance").isPresent) {
+                ".profilesAcceptance.dev"
+            } else {
+                ".dev"
+            }
+            // KMK <--
             versionNameSuffix = "-${getLatestCommitCount()}"
             isPseudoLocalesEnabled = true
         }

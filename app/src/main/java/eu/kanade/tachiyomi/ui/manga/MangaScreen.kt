@@ -232,6 +232,9 @@ class MangaScreen(
         // KMK <--
         val haptic = LocalHapticFeedback.current
         val isHttpSource = remember { successState.source is HttpSource }
+        // KMK -->
+        var showProfileTransfer by remember { mutableStateOf(false) }
+        // KMK <--
 
         LaunchedEffect(successState.manga, screenModel.source) {
             if (isHttpSource) {
@@ -369,6 +372,9 @@ class MangaScreen(
             }.takeIf {
                 successState.manga.favorite /* SY --> */ && successState.manga.source != MERGED_SOURCE_ID /* SY <-- */
             },
+            // KMK -->
+            onMoveToProfileClicked = { showProfileTransfer = true }.takeIf { successState.manga.favorite },
+            // KMK <--
             // SY -->
             previewsRowCount = successState.previewsRowCount,
             onMetadataViewerClicked = {
@@ -466,6 +472,19 @@ class MangaScreen(
             hazeState = hazeState,
             // KMK <--
         )
+
+        // KMK -->
+        if (showProfileTransfer) {
+            eu.kanade.tachiyomi.profile.ProfileTitleTransferSheet(
+                mangaIds = listOf(successState.manga.id),
+                onDismiss = { showProfileTransfer = false },
+                onComplete = {
+                    showProfileTransfer = false
+                    if (it.moved > 0) navigator.pop()
+                },
+            )
+        }
+        // KMK <--
 
         var showScanlatorsDialog by remember { mutableStateOf(false) }
 
