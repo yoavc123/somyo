@@ -14,7 +14,6 @@ import com.eygraber.sqldelight.androidx.driver.AndroidxSqliteConnectionFactory
 import com.eygraber.sqldelight.androidx.driver.AndroidxSqliteDatabaseType
 import com.eygraber.sqldelight.androidx.driver.AndroidxSqliteDriver
 import com.eygraber.sqldelight.androidx.driver.DefaultAndroidxSqliteConnectionFactory
-import com.eygraber.sqldelight.androidx.driver.FileProvider
 import eu.kanade.tachiyomi.App
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.data.download.DownloadProvider
@@ -74,10 +73,11 @@ internal class ProfileTransferTarget(app: App, id: String) : Closeable {
                 }
             }
         },
-        databaseType = AndroidxSqliteDatabaseType.FileProvider(
-            context,
-            if (encrypted) CbzCrypto.DATABASE_NAME else "tachiyomi.db",
-        ),
+        // The Context overload resolves applicationContext, which belongs to the active profile.
+        databaseType = AndroidxSqliteDatabaseType.FileProvider {
+            val name = if (encrypted) CbzCrypto.DATABASE_NAME else "tachiyomi.db"
+            context.getDatabasePath(name).absolutePath
+        },
         schema = Database.Schema,
         configuration = AndroidxSqliteConfiguration(isForeignKeyConstraintsEnabled = true),
     )
