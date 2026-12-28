@@ -12,6 +12,7 @@ import eu.kanade.tachiyomi.data.download.DownloadCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.DownloadProvider
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.util.storage.DiskUtil
 import exh.source.MERGED_SOURCE_ID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -185,9 +186,17 @@ internal object ProfileTitleTransfer {
             ?.takeIf { it.favorite } ?: throw TransferException(TransferProblem.Changed)
         // Local files are not managed downloads. Merged titles contain references to other titles.
         // Neither may be deleted as an ordinary series transfer.
-        val extension = Injekt.get<SourceManager>().get(manga.source)
-            ?.takeUnless { it.id == 0L || it.id == MERGED_SOURCE_ID || it is StubSource }
-            ?: throw TransferException(TransferProblem.Unsupported)
+        if (manga.source == 0L || manga.source == MERGED_SOURCE_ID) {
+            throw TransferException(TransferProblem.Unsupported)
+        }
+        // A missing extension is not a reason to lose access to an otherwise local library entry.
+        // Resolve its persisted source identity without contacting the source or installing anything.
+        val sourceManager = Injekt.get<SourceManager>()
+        val extension = sourceManager.get(manga.source)
+            ?: source.sourcesQueries.findOne(manga.source).executeAsOneOrNull()
+                ?.takeIf { it.name.isNotBlank() && it.lang.isNotBlank() }
+                ?.let { StubSource(it._id, it.lang, it.name) }
+            ?: sourceManager.getOrStub(manga.source)
         val chapters = source.chaptersOf(manga._id)
         val history = source.historyQueries.getHistoryByMangaId(manga._id).executeAsList()
         val categories = source.categoriesQueries.getCategoriesByMangaId(manga._id).executeAsList()
@@ -199,8 +208,22 @@ internal object ProfileTitleTransfer {
         val sourceProvider = Injekt.get<DownloadProvider>()
         val sourceStorage = Injekt.get<StorageManager>()
         // If a configured download directory is inaccessible, do not assert there were no downloads.
-        if (sourceStorage.getDownloadsDirectory() == null) throw TransferException(TransferProblem.Storage)
-        val sourceDir = sourceProvider.findMangaDir(manga.title, extension)
+        val sourceRoot = sourceStorage.getDownloadsDirectory() ?: throw TransferException(TransferProblem.Storage)
+        val sourceDir = if (extension is StubSource) {
+            findUnavailableSourceDownloads(sourceRoot, manga.title, extension, sourceProvider)
+        } else {
+            sourceProvider.findMangaDir(manga.title, extension)
+        }
+        // An inactive profile may already know the source by a newer name. Preserve that folder
+        // identity rather than replacing it with incomplete or older stub metadata.
+        val targetSource = if (extension is StubSource) {
+            targetDb.sourcesQueries.findOne(extension.id).executeAsOneOrNull()
+                ?.takeIf { it.name.isNotBlank() && it.lang.isNotBlank() }
+                ?.let { StubSource(it._id, it.lang, it.name) }
+                ?: extension
+        } else {
+            extension
+        }
         val copied = mutableListOf<Pair<UniFile, UniFile>>()
 
         val destinationMangaId = targetDb.transactionWithResult {
@@ -208,7 +231,7 @@ internal object ProfileTitleTransfer {
             val id = existing?._id ?: insertManga(targetDb, manga)
             targetDb.mangasQueries.setTransferLibraryMembership(true, id)
             val targetManga = targetDb.mangasQueries.getMangaById(id).executeAsOne()
-            targetDb.sourcesQueries.upsert(extension.id, extension.lang, extension.name)
+            targetDb.sourcesQueries.upsert(targetSource.id, targetSource.lang, targetSource.name)
 
             val targetCategories = targetDb.categoriesQueries.getCategories().executeAsList()
             val existingMemberships = targetDb.categoriesQueries.getCategoriesByMangaId(id).executeAsList().map { it.id }.toSet()
@@ -243,7 +266,7 @@ internal object ProfileTitleTransfer {
             }
 
             if (sourceDir != null) {
-                copyDownloads(source, target, manga, targetManga, extension, sourceProvider, sourceDir, chapters, targetChapters, copied)
+                copyDownloads(source, target, manga, targetManga, targetSource, sourceProvider, sourceDir, chapters, targetChapters, copied)
             }
             id
         }
@@ -292,6 +315,57 @@ internal object ProfileTitleTransfer {
             source.mangasQueries.setTransferLibraryMembership(false, manga._id)
         }
         check(!source.mangasQueries.getMangaById(manga._id).executeAsOne().favorite)
+    }
+
+    /**
+     * Stubs with a saved name/language use the same folder key as the original HTTP source.
+     * For an unknown source id, there can also be an old named folder we cannot attribute.
+     * Never guess ownership or silently drop such downloads: move only the exact numeric stub
+     * directory, or a metadata-only title when no possible download folder exists.
+     */
+    private fun findUnavailableSourceDownloads(
+        root: UniFile,
+        title: String,
+        source: StubSource,
+        provider: DownloadProvider,
+    ): UniFile? {
+        val expectedSourceName = provider.getSourceDirName(source)
+        val expectedMangaName = provider.getMangaDirName(title)
+        // Include both filename preferences when checking for ambiguous legacy directory names.
+        fun possibleNames(value: String) = setOf(
+            DiskUtil.buildValidFilename(value, disallowNonAscii = false),
+            DiskUtil.buildValidFilename(value, disallowNonAscii = true),
+        )
+        val mangaNames = possibleNames(title)
+        val sourceNames = possibleNames(source.toString())
+        val knownIdentity = source.name.isNotBlank() && source.lang.isNotBlank()
+        val directories = root.listFiles() ?: throw TransferException(TransferProblem.Storage)
+        var resolved: UniFile? = null
+        for (directory in directories) {
+            val name = directory.name ?: throw TransferException(TransferProblem.Storage)
+            if (knownIdentity && sourceNames.none { it.equals(name, ignoreCase = true) }) continue
+            if (!directory.isDirectory) {
+                if (name.equals(expectedSourceName, ignoreCase = true)) throw TransferException(TransferProblem.Storage)
+                continue
+            }
+            val mangaDirectories = directory.listFiles() ?: throw TransferException(TransferProblem.Storage)
+            for (candidate in mangaDirectories) {
+                val candidateName = candidate.name ?: throw TransferException(TransferProblem.Storage)
+                if (mangaNames.none { it.equals(candidateName, ignoreCase = true) }) continue
+                // Even one potential folder outside the exact expected path cannot be attributed
+                // safely to this title. Keep the source entry and every file intact.
+                if (
+                    name != expectedSourceName ||
+                    candidateName != expectedMangaName ||
+                    !candidate.isDirectory ||
+                    resolved != null
+                ) {
+                    throw TransferException(TransferProblem.Storage)
+                }
+                resolved = candidate
+            }
+        }
+        return resolved
     }
 
     private fun insertManga(db: Database, manga: Mangas): Long {

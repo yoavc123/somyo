@@ -38,6 +38,7 @@ import tachiyomi.data.Database
 import tachiyomi.domain.chapter.interactor.GetChapter
 import tachiyomi.domain.download.service.DownloadPreferences
 import tachiyomi.domain.manga.interactor.GetManga
+import tachiyomi.domain.source.model.StubSource
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.storage.service.StorageManager
 import uy.kohesive.injekt.Injekt
@@ -203,6 +204,124 @@ class ProfileAcceptanceTest {
             assertTrue(chapter.read)
             assertTrue(chapter.bookmark)
             assertEquals(11L, chapter.last_page_read)
+        }
+    }
+
+    @Test
+    fun crossProfileMoveWithUnavailableSources() = runBlocking {
+        assumeTrue(
+            "Run only on a clean disposable profile acceptance installation",
+            ".profilesAcceptance." in app.packageName &&
+                InstrumentationRegistry.getArguments().getString("profileTransfer") == "true" &&
+                ProfileRuntime.isOriginal && registry.read().profiles.size == 1,
+        )
+        Migrator.await()
+        Injekt.get<BasePreferences>().shownOnboardingFlow.set(true)
+        val manager = Injekt.get<SourceManager>()
+        val savedSource = StubSource(817000000001L, "en", "Unavailable fixture")
+        val unknownSource = StubSource(817000000002L, "", "")
+        assertNull(manager.get(savedSource.id))
+        assertNull(manager.get(unknownSource.id))
+        val root = File(app.getExternalFilesDir(null), "unavailable-transfer-test").apply { mkdirs() }
+        Injekt.get<tachiyomi.domain.storage.service.StoragePreferences>().baseStorageDirectory.set(root.toUri().toString())
+        withTimeout(5_000) {
+            while (downloads?.uri?.toString()?.contains("unavailable-transfer-test") != true) delay(25)
+        }
+        val titles = listOf("Saved source", "Metadata only", "Numeric stub download", "Ambiguous folder")
+        val sourceIds = listOf(savedSource.id, unknownSource.id, unknownSource.id, unknownSource.id)
+        val backup = Backup(
+            titles.mapIndexed { index, title ->
+                BackupManga(
+                    source = sourceIds[index],
+                    url = "/unavailable-$index",
+                    title = title,
+                    author = "Fixture author",
+                    chapters = listOf(
+                        BackupChapter(
+                            url = "/chapter-$index",
+                            name = "Chapter 1",
+                            bookmark = true,
+                            lastPageRead = 7,
+                        ),
+                    ),
+                )
+            },
+        )
+        val file = File(app.cacheDir, "unavailable-transfer.tachibk")
+        file.writeBytes(Injekt.get<ProtoBuf>().encodeToByteArray(Backup.serializer(), backup))
+        BackupRestorer(app, BackupNotifier(app), isSync = false).restore(file.toUri(), RestoreOptions())
+        val db = Injekt.get<Database>()
+        db.sourcesQueries.upsert(savedSource.id, savedSource.lang, savedSource.name)
+        val originals = titles.indices.map { index ->
+            db.mangasQueries.getMangaByUrlAndSource("/unavailable-$index", sourceIds[index]).executeAsOne()
+        }
+        assertTrue(originals.all { it.favorite })
+        val profile = registry.create("Unavailable target")
+        registry.update(profile.id) { it.copy(pin = ProfilePin.create("4321")) }
+        app.baseContext.getSharedPreferences(
+            ProfileRuntime.preferencePrefix(profile.id) + app.packageName + "_preferences",
+            0,
+        ).edit().putString(
+            tachiyomi.core.common.preference.Preference.appStateKey("storage_dir"),
+            root.toUri().toString(),
+        ).commit()
+
+        // The destination can have a known, newer name for the unavailable source.
+        val destinationSource = savedSource.copy(name = "Renamed unavailable fixture")
+        ProfileTransferTarget(app, profile.id).use { target ->
+            target.database.sourcesQueries.upsert(destinationSource.id, destinationSource.lang, destinationSource.name)
+        }
+        val provider = Injekt.get<eu.kanade.tachiyomi.data.download.DownloadProvider>()
+        val bytes = byteArrayOf(1, 9, 2, 8)
+        fun seedDownload(index: Int, stub: StubSource): com.hippo.unifile.UniFile {
+            val dir = provider.getMangaDir(titles[index], stub).getOrThrow()
+            val chapter = checkNotNull(dir.createDirectory(provider.getChapterDirName("Chapter 1", null, "/chapter-$index")))
+            checkNotNull(chapter.createFile("001.jpg")).openOutputStream().use { it.write(bytes) }
+            return chapter
+        }
+
+        val savedDownload = seedDownload(0, savedSource)
+        val numericDownload = seedDownload(2, unknownSource)
+        val ambiguousDir = checkNotNull(
+            checkNotNull(downloads?.createDirectory("Unidentified extension (EN)"))
+                .createDirectory(provider.getMangaDirName(titles[3])),
+        )
+        val ambiguousPage = checkNotNull(ambiguousDir.createFile("001.jpg"))
+        ambiguousPage.openOutputStream().use { it.write(bytes) }
+
+        val plan = ProfileTitleTransfer.prepare(app, originals.map { it._id }, profile.id, "4321")
+        val result = ProfileTitleTransfer.execute(app, plan, emptyMap())
+        assertEquals(3, result.moved)
+        assertEquals(1, result.failures.size)
+        assertEquals(originals[3]._id, result.failures.single().title.id)
+        assertEquals(TransferProblem.Storage, result.failures.single().problem)
+        assertTrue(db.mangasQueries.getMangaById(originals[3]._id).executeAsOne().favorite)
+        assertTrue(ambiguousPage.openInputStream().use { it.readBytes().contentEquals(bytes) })
+        assertFalse(savedDownload.exists())
+        assertFalse(numericDownload.exists())
+        assertNull(manager.get(savedSource.id))
+        assertNull(manager.get(unknownSource.id))
+        ProfileTransferTarget(app, profile.id).use { target ->
+            val persisted = target.database.sourcesQueries.findOne(savedSource.id).executeAsOne()
+            assertEquals(destinationSource.name, persisted.name)
+            for (index in 0..2) {
+                assertFalse(db.mangasQueries.getMangaById(originals[index]._id).executeAsOne().favorite)
+                val manga = target.database.mangasQueries.getMangaByUrlAndSource("/unavailable-$index", sourceIds[index]).executeAsOne()
+                assertTrue(manga.favorite)
+                assertEquals("Fixture author", manga.author)
+                val chapter = target.database.chaptersQueries.getChapterByUrlAndMangaId("/chapter-$index", manga._id).executeAsOne()
+                assertTrue(chapter.bookmark)
+                assertEquals(7L, chapter.last_page_read)
+                val stub = if (index == 0) destinationSource else unknownSource
+                val download = target.downloads.findChapterDir(chapter.name, chapter.scanlator, chapter.url, manga.title, stub)
+                if (index == 1) {
+                    assertNull(download)
+                } else {
+                    val page = checkNotNull(checkNotNull(download).findFile("001.jpg"))
+                    assertTrue(page.openInputStream().use { it.readBytes().contentEquals(bytes) })
+                }
+            }
+            assertNull(target.database.mangasQueries.getMangaByUrlAndSource("/unavailable-3", unknownSource.id).executeAsOneOrNull())
         }
     }
 

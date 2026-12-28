@@ -266,8 +266,8 @@
     <string name="profile_transfer_kept">Skipped or failed titles remain in the original library.</string>
     <string name="profile_transfer_busy">Wait for updates, sync, restores and active downloads to finish. Remove selected titles from the download queue before moving them.</string>
     <string name="profile_transfer_changed">Profile or title data changed. Review the transfer again.</string>
-    <string name="profile_transfer_unsupported">Local, merged or unavailable sources cannot be moved safely.</string>
-    <string name="profile_transfer_storage">Downloads could not be verified or safely moved. Check storage access and archive passwords.</string>
+    <string name="profile_transfer_unsupported">Local and merged titles cannot be moved safely.</string>
+    <string name="profile_transfer_storage">Downloads could not be verified or safely moved. Check source folders, storage access and archive passwords.</string>
     <string name="profile_transfer_failed">Could not complete the transfer. The original title was kept unless the move was verified.</string>
     <string name="profile_transfer_no_destination">Add another profile first.</string>
     <string name="profile_transfer_titles">%1$d titles</string>
