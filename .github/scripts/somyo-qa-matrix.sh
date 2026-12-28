@@ -66,6 +66,8 @@ reset
 run_case multi-title-transfer-and-reader qaMultiTitleTransferAndReader -e profileTransfer true || true
 adb exec-out run-as "$APP" cat files/qa-reader.png > evidence/reader.png 2>/dev/null || true
 if [ ! -s evidence/reader.png ]; then rm -f evidence/reader.png; fi
+adb exec-out run-as "$APP" cat files/qa-reader-page-turn.png > evidence/reader-page-turn.png 2>/dev/null || true
+if [ ! -s evidence/reader-page-turn.png ]; then rm -f evidence/reader-page-turn.png; fi
 reset
 
 # Distinct Android processes verify persisted namespace/reader prefs, auth cookies, queue metadata, private extensions and DB.

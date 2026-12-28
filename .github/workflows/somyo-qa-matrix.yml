@@ -8,9 +8,43 @@ on:
       - 'app/src/androidTest/**'
 permissions:
   contents: read
-  actions: read
 jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version-file: .github/.java-version
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c
+      - run: "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 'platforms;android-37.2' 'build-tools;36.0.0'"
+      - run: ./gradlew spotlessCheck :app:assembleDebug :app:assembleDebugAndroidTest -Pprofile-transfer-acceptance
+      - name: Identify disposable x86_64 and instrumentation APKs
+        run: |
+          mkdir apk
+          AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          APP="$(find app/build/outputs/apk/debug -name '*x86_64*.apk' | head -n1)"
+          if [ -z "$APP" ]; then APP="$(find app/build/outputs/apk/debug -name '*universal*.apk' | head -n1)"; fi
+          if [ -z "$APP" ]; then APP="$(find app/build/outputs/apk/debug -name '*.apk' | head -n1)"; fi
+          TEST="$(find app/build/outputs/apk/androidTest -name '*.apk' | head -n1)"
+          test -n "$APP" && test -n "$TEST"
+          "$AAPT" dump badging "$APP" | grep "package: name='app.somyo.profilesAcceptance.dev'"
+          "$AAPT" dump badging "$TEST" | grep "package:"
+          cp "$APP" apk/app.apk
+          cp "$TEST" apk/test.apk
+          sha256sum apk/*.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: disposable-somyo-apks
+          path: apk/
+          if-no-files-found: error
+          retention-days: 7
   qa:
+    needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     strategy:
@@ -43,8 +77,6 @@ jobs:
         with:
           name: disposable-somyo-apks
           path: apk
-          github-token: ${{ github.token }}
-          run-id: 52313422928
       - name: Set up emulator
         env:
           API: ${{ matrix.api }}

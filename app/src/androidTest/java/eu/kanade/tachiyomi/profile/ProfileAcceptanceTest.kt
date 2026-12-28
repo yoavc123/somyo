@@ -252,6 +252,8 @@ class ProfileAcceptanceTest {
             page.openOutputStream().use { assertTrue(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)) }
             bitmap.recycle()
         }
+        reader.showNavigationOverlayNewUser.set(false)
+        reader.showNavigationOverlayOnStart.set(false)
         val monitor = instrumentation.addMonitor(eu.kanade.tachiyomi.ui.reader.ReaderActivity::class.java.name, null, false)
         try {
             app.startActivity(
@@ -259,13 +261,42 @@ class ProfileAcceptanceTest {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
             val activity = checkNotNull(instrumentation.waitForMonitorWithTimeout(monitor, 15_000))
-            delay(2_000)
-            assertFalse(activity.isFinishing)
-            val screenshot = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
-            File(app.filesDir, "qa-reader.png").outputStream().use {
-                assertTrue(screenshot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
+            // Verify the actual page pixels, not just a launched Activity or screenshot of the tutorial.
+            var width = 0
+            var height = 0
+            suspend fun capturePage(color: Int, name: String) {
+                withTimeout(15_000) {
+                    while (true) {
+                        assertFalse(activity.isFinishing)
+                        val screenshot = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
+                        width = screenshot.width
+                        height = screenshot.height
+                        val pixel = screenshot.getPixel(width / 2, height / 2)
+                        val expected = when (color) {
+                            android.graphics.Color.RED -> android.graphics.Color.red(pixel) > 200 &&
+                                android.graphics.Color.green(pixel) < 50 && android.graphics.Color.blue(pixel) < 50
+                            android.graphics.Color.GREEN -> android.graphics.Color.green(pixel) > 200 &&
+                                android.graphics.Color.red(pixel) < 50 && android.graphics.Color.blue(pixel) < 50
+                            else -> false
+                        }
+                        if (expected) {
+                            File(app.filesDir, name).outputStream().use {
+                                assertTrue(screenshot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
+                            }
+                            screenshot.recycle()
+                            break
+                        }
+                        screenshot.recycle()
+                        delay(200)
+                    }
+                }
             }
-            screenshot.recycle()
+            capturePage(android.graphics.Color.RED, "qa-reader.png")
+            // Paged right-to-left: click left edge to advance to the green page.
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(
+                instrumentation.uiAutomation.executeShellCommand("input tap ${width / 10} ${height / 2}"),
+            ).use { it.readBytes() }
+            capturePage(android.graphics.Color.GREEN, "qa-reader-page-turn.png")
             instrumentation.runOnMainSync { activity.finish() }
             delay(1_000)
         } finally {
@@ -466,8 +497,10 @@ class ProfileAcceptanceTest {
             val options = ActivityOptions.makeBasic()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 options.pendingIntentBackgroundActivityStartMode = ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+                notification.send(options.toBundle())
+            } else {
+                notification.send()
             }
-            notification.send(options.toBundle())
         }
     }
 
