@@ -262,39 +262,73 @@ class ProfileAcceptanceTest {
             )
             val activity = checkNotNull(instrumentation.waitForMonitorWithTimeout(monitor, 15_000))
             // Verify the actual page pixels, not just a launched Activity or screenshot of the tutorial.
-            var width = 0
-            var height = 0
             suspend fun capturePage(color: Int, name: String) {
-                withTimeout(15_000) {
-                    while (true) {
-                        assertFalse(activity.isFinishing)
-                        val screenshot = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
-                        width = screenshot.width
-                        height = screenshot.height
-                        val pixel = screenshot.getPixel(width / 2, height / 2)
-                        val expected = when (color) {
-                            android.graphics.Color.RED -> android.graphics.Color.red(pixel) > 200 &&
-                                android.graphics.Color.green(pixel) < 50 && android.graphics.Color.blue(pixel) < 50
-                            android.graphics.Color.GREEN -> android.graphics.Color.green(pixel) > 200 &&
-                                android.graphics.Color.red(pixel) < 50 && android.graphics.Color.blue(pixel) < 50
-                            else -> false
-                        }
-                        if (expected) {
-                            File(app.filesDir, name).outputStream().use {
-                                assertTrue(screenshot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
+                var lastMatch = 0
+                try {
+                    withTimeout(15_000) {
+                        while (true) {
+                            assertFalse(activity.isFinishing)
+                            // Verify a substantial area of actual rendered pixels; old Android's
+                            // UiAutomation screenshot can place the physical viewport in a larger canvas.
+                            val screenshot = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
+                            var matches = 0
+                            repeat(32) { y ->
+                                repeat(32) { x ->
+                                    val pixel = screenshot.getPixel(
+                                        (2 * x + 1) * screenshot.width / 64,
+                                        (2 * y + 1) * screenshot.height / 64,
+                                    )
+                                    val expected = when (color) {
+                                        android.graphics.Color.RED -> android.graphics.Color.red(pixel) > 200 &&
+                                            android.graphics.Color.green(pixel) < 50 && android.graphics.Color.blue(pixel) < 50
+                                        android.graphics.Color.GREEN -> android.graphics.Color.green(pixel) > 200 &&
+                                            android.graphics.Color.red(pixel) < 50 && android.graphics.Color.blue(pixel) < 50
+                                        else -> false
+                                    }
+                                    if (expected) matches++
+                                }
+                            }
+                            lastMatch = matches
+                            // Five percent of the capture must contain the distinctive fixture color,
+                            // not just an isolated pixel or a successfully opened Activity.
+                            if (matches >= 52) {
+                                println("Reader pixel evidence $name: $matches of 1024 samples")
+                                File(app.filesDir, name).outputStream().use {
+                                    assertTrue(screenshot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
+                                }
+                                screenshot.recycle()
+                                break
                             }
                             screenshot.recycle()
-                            break
+                            delay(200)
+                        }
+                    }
+                } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+                    // Save the live failure frame before the instrumentation runner closes the Activity.
+                    println("Reader pixel timeout $name: $lastMatch of 1024 samples")
+                    instrumentation.uiAutomation.takeScreenshot()?.let { screenshot ->
+                        File(app.filesDir, "last-$name").outputStream().use {
+                            screenshot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
                         }
                         screenshot.recycle()
-                        delay(200)
                     }
+                    throw e
                 }
             }
             capturePage(android.graphics.Color.RED, "qa-reader.png")
-            // Paged right-to-left: click left edge to advance to the green page.
+            // Use the laid-out logical view for the real tap, not screenshot coordinates;
+            // a quarter-width tap hits the left navigation zone within a letterboxed page.
+            var tapX = 0
+            var tapY = 0
+            instrumentation.runOnMainSync {
+                val view = activity.window.decorView
+                tapX = view.width / 4
+                tapY = view.height / 2
+            }
+            check(tapX > 0 && tapY > 0)
+            println("Reader page turn tap: $tapX,$tapY")
             android.os.ParcelFileDescriptor.AutoCloseInputStream(
-                instrumentation.uiAutomation.executeShellCommand("input tap ${width / 10} ${height / 2}"),
+                instrumentation.uiAutomation.executeShellCommand("input tap $tapX $tapY"),
             ).use { it.readBytes() }
             capturePage(android.graphics.Color.GREEN, "qa-reader-page-turn.png")
             instrumentation.runOnMainSync { activity.finish() }

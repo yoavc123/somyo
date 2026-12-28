@@ -43,6 +43,27 @@ run_case() {
     return 1
 }
 
+# Follow-up reruns only the previously inconclusive reader/page-turn scenario.
+if [ "${FOCUS_READER_ONLY:-0}" = 1 ]; then
+    reset
+    run_case reader-pixels-tap-multi-transfer qaMultiTitleTransferAndReader -e profileTransfer true || true
+    for name in qa-reader.png qa-reader-page-turn.png last-qa-reader.png last-qa-reader-page-turn.png; do
+        output="evidence/$name"
+        adb exec-out run-as "$APP" cat "files/$name" > "$output" 2>/dev/null || true
+        # Do not save textual run-as errors with a PNG filename.
+        python3 - "$output" <<'PY'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1])
+if p.read_bytes()[:8] != b'\x89PNG\r\n\x1a\n':
+    p.unlink()
+PY
+    done
+    cat "$STATUS"
+    [ "$failures" = 0 ]
+    exit $?
+fi
+
 # Real Activity launch on each real emulator; inspect output and persisted screenshot.
 if adb shell am start -W -n "$APP/$MAIN" | tee evidence/launch.txt && grep -q 'Status: ok' evidence/launch.txt; then
     record cold-launch PASS

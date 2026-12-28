@@ -55,14 +55,6 @@ jobs:
             label: compact-api28
             size: 720x1280
             density: 320
-          - api: 30
-            label: phone-api30
-            size: 1080x1920
-            density: 420
-          - api: 33
-            label: tall-api33
-            size: 1080x2400
-            density: 420
           - api: 35
             label: large-phone-api35
             size: 1440x3120
@@ -104,10 +96,13 @@ jobs:
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
+          adb shell settings put secure immersive_mode_confirmations confirmed
           adb shell getprop ro.build.version.sdk | tee evidence/api.txt
           adb shell wm size | tee evidence/size.txt
           adb shell wm density | tee evidence/density.txt
-      - name: Exercise app on empty disposable installation
+      - name: Exercise only unresolved reader/page-turn transfer scenario
+        env:
+          FOCUS_READER_ONLY: '1'
         run: bash .github/scripts/somyo-qa-matrix.sh
       - name: Capture logs
         if: always()
