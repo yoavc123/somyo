@@ -1,0 +1,122 @@
+name: Somyo disposable five-device QA matrix
+on:
+  push:
+    branches: [qa/somyo-emulator-matrix-20261228]
+    paths:
+      - '.github/workflows/somyo-qa-matrix.yml'
+      - '.github/scripts/somyo-qa-matrix.sh'
+      - 'app/src/androidTest/**'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version-file: .github/.java-version
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c
+      - run: "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 'platforms;android-37.2' 'build-tools;36.0.0'"
+      - run: ./gradlew spotlessCheck :app:assembleDebug :app:assembleDebugAndroidTest -Pprofile-transfer-acceptance
+      - name: Identify disposable x86_64 and instrumentation APKs
+        run: |
+          mkdir apk
+          AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          APP="$(find app/build/outputs/apk/debug -name '*x86_64*.apk' | head -n1)"
+          if [ -z "$APP" ]; then APP="$(find app/build/outputs/apk/debug -name '*universal*.apk' | head -n1)"; fi
+          if [ -z "$APP" ]; then APP="$(find app/build/outputs/apk/debug -name '*.apk' | head -n1)"; fi
+          TEST="$(find app/build/outputs/apk/androidTest -name '*.apk' | head -n1)"
+          test -n "$APP" && test -n "$TEST"
+          "$AAPT" dump badging "$APP" | grep "package: name='app.somyo.profilesAcceptance.dev'"
+          "$AAPT" dump badging "$TEST" | grep "package:"
+          cp "$APP" apk/app.apk
+          cp "$TEST" apk/test.apk
+          sha256sum apk/*.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: disposable-somyo-apks
+          path: apk/
+          if-no-files-found: error
+          retention-days: 7
+  qa:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 28
+            label: compact-api28
+            size: 720x1280
+            density: 320
+          - api: 30
+            label: phone-api30
+            size: 1080x1920
+            density: 420
+          - api: 33
+            label: tall-api33
+            size: 1080x2400
+            density: 420
+          - api: 35
+            label: large-phone-api35
+            size: 1440x3120
+            density: 560
+          - api: 36
+            label: tablet-api36
+            size: 1600x2560
+            density: 320
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/download-artifact@v4
+        with:
+          name: disposable-somyo-apks
+          path: apk
+      - name: Set up emulator
+        env:
+          API: ${{ matrix.api }}
+          DEVICE_SIZE: ${{ matrix.size }}
+          DENSITY: ${{ matrix.density }}
+        run: |
+          mkdir -p evidence
+          IMAGE="system-images;android-${API};google_apis;x86_64"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platform-tools' 'emulator' "$IMAGE"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --name somyo-qa --package "$IMAGE" --force
+          nohup "$ANDROID_HOME/emulator/emulator" -avd somyo-qa -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 > evidence/emulator.log 2>&1 &
+          timeout 300 adb wait-for-device
+          timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = "1" ]; do sleep 3; done'
+          adb shell input keyevent 82
+          adb shell wm size "$DEVICE_SIZE"
+          adb shell wm density "$DENSITY"
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb shell getprop ro.build.version.sdk | tee evidence/api.txt
+          adb shell wm size | tee evidence/size.txt
+          adb shell wm density | tee evidence/density.txt
+      - name: Exercise app on empty disposable installation
+        run: bash .github/scripts/somyo-qa-matrix.sh
+      - name: Capture logs
+        if: always()
+        run: |
+          mkdir -p evidence
+          adb logcat -d -v threadtime > evidence/logcat.txt || true
+          adb shell dumpsys activity activities > evidence/activities.txt || true
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: somyo-qa-${{ matrix.label }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 14
