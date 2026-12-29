@@ -440,13 +440,18 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
             // Override the value passed as X-Requested-With in WebView requests
             val stackTrace = Thread.currentThread().stackTrace
             // KMK -->
-            val chromiumClasses = setOf("org.chromium.base.buildinfo", "org.chromium.base.apkinfo")
-            val chromiumMethods = setOf("getall", "getpackagename", "<init>")
-            // KMK <--
             val isChromiumCall = stackTrace.any { trace ->
-                trace.className.lowercase() in chromiumClasses &&
-                    trace.methodName.lowercase() in chromiumMethods
+                val name = trace.className
+                if (!name.startsWith("org.chromium.", ignoreCase = true)) return@any false
+                when (name.lowercase()) {
+                    "org.chromium.base.buildinfo", "org.chromium.base.apkinfo" -> when (trace.methodName.lowercase()) {
+                        "getall", "getpackagename", "<init>" -> true
+                        else -> false
+                    }
+                    else -> false
+                }
             }
+            // KMK <--
 
             if (isChromiumCall) return WebViewUtil.spoofedPackageName(applicationContext)
         } catch (_: Exception) {

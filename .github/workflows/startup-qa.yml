@@ -33,6 +33,11 @@ jobs:
           timeout 300 adb wait-for-device
           timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = "1" ]; do sleep 3; done'
           adb shell input keyevent 82
+      - name: Measure minimal activity on the same emulator
+        continue-on-error: true
+        run: |
+          bash tools/performance/startup-control.sh
+          python3 -u tools/performance/startup.py control
       - name: Measure launch to committed library frame
         run: |
           for variant in baseline optimized; do

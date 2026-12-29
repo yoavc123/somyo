@@ -6,8 +6,9 @@ import subprocess
 import sys
 import time
 
-PACKAGE = 'app.somyo.profilesAcceptance.dev'
-TARGET = PACKAGE + '/eu.kanade.tachiyomi.ui.main.MainActivity'
+CONTROL = sys.argv[1] == 'control'
+PACKAGE = 'app.somyo.startupcontrol' if CONTROL else 'app.somyo.profilesAcceptance.dev'
+TARGET = PACKAGE + ('/.MainActivity' if CONTROL else '/eu.kanade.tachiyomi.ui.main.MainActivity')
 PROBE = '''
                 // KMK -->
                 (context as? MainActivity)?.let { activity ->
@@ -50,7 +51,7 @@ def sample(cold):
                  '-c android.intent.category.LAUNCHER -f 0x10008000 -n ' + TARGET)
     assert 'Status: ok' in result, result
     pid = adb('shell', 'pidof', PACKAGE)
-    assert cold or before == pid, (before, pid)
+    assert cold or before == pid, (before, pid, result)
     for _ in range(50):
         logs = adb('logcat', '-d', '-v', 'epoch', 'SomyoStartup:I', '*:S')
         marks = re.findall(r'^(\d+\.\d+)\s+(\d+)\s+.*SomyoStartup\s*:\s*(begin|activity|library-frame)', logs, re.M)
@@ -82,4 +83,4 @@ def measure():
 
 
 if __name__ == '__main__':
-    {'measure': measure, 'instrument': instrument}[sys.argv[1]]()
+    {'control': measure, 'measure': measure, 'instrument': instrument}[sys.argv[1]]()
