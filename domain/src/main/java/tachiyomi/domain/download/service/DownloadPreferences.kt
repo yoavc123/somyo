@@ -7,6 +7,11 @@ class DownloadPreferences(
     preferenceStore: PreferenceStore,
 ) {
 
+    // KMK -->
+    val storageLimits = preferenceStore.getStringSet("somyo_storage_limits")
+    val largestFirst = preferenceStore.getBoolean("somyo_storage_largest_first", false)
+    // KMK <--
+
     val downloadOnlyOverWifi: Preference<Boolean> = preferenceStore.getBoolean(
         "pref_download_only_over_wifi_key",
         true,
