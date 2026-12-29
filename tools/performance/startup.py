@@ -54,7 +54,7 @@ def sample(cold):
     assert cold or before == pid, (before, pid, result)
     for _ in range(50):
         logs = adb('logcat', '-d', '-v', 'epoch', 'SomyoStartup:I', '*:S')
-        marks = re.findall(r'^(\d+\.\d+)\s+(\d+)\s+.*SomyoStartup\s*:\s*(begin|activity|library-frame)', logs, re.M)
+        marks = re.findall(r'^\s*(\d+\.\d+)\s+(\d+)\s+.*SomyoStartup\s*:\s*(begin|activity|library-frame)', logs, re.M)
         starts = [float(t) for t, _, m in marks if m == 'begin']
         ends = [float(t) for t, p, m in marks if p == pid and m == 'library-frame']
         activities = [float(t) for t, p, m in marks if p == pid and m == 'activity']
