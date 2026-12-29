@@ -18,6 +18,11 @@ import tachiyomi.core.common.util.system.ImageUtil
 import uy.kohesive.injekt.injectLazy
 import java.io.File
 
+// KMK -->
+// Short chapters showed no consistent benefit from sequential extraction.
+private const val MIN_SEQUENTIAL_PAGES = 160
+// KMK <--
+
 /**
  * Loader used to load a chapter from an archive file.
  */
@@ -38,21 +43,28 @@ internal class ArchivePageLoader(private val reader: ArchiveReader) : PageLoader
         }
         if (readerPreferences.archiveReaderMode.get() == ReaderPreferences.ArchiveReaderMode.CACHE_TO_DISK) {
             tmpDir.mkdirs()
-            reader.useEntries { entries ->
-                entries
-                    .filter { it.isFile && ImageUtil.isImage(it.name) { reader.getInputStream(it.name)!! } }
-                    .sortedWith { f1, f2 -> f1.name.compareToCaseInsensitiveNaturalOrder(f2.name) }
-                    .forEach { entry ->
-                        File(tmpDir, entry.name.substringAfterLast("/"))
-                            .also { it.createNewFile() }
-                            .outputStream()
-                            .use { output ->
-                                reader.getInputStream(entry.name)?.use { input ->
-                                    input.copyTo(output)
-                                }
-                            }
-                    }
+            // KMK -->
+            val pages = reader.useEntries { entries ->
+                entries.filter { it.isFile && ImageUtil.isImage(it.name) { reader.getInputStream(it.name)!! } }
+                    .map { it.name }
+                    .toMutableList()
             }
+            val inOrder = pages.size >= MIN_SEQUENTIAL_PAGES && (1 until pages.size).all { index ->
+                pages[index - 1].compareToCaseInsensitiveNaturalOrder(pages[index]) <= 0
+            }
+
+            fun openPage(name: String) = File(tmpDir, name.substringAfterLast('/')).outputStream()
+
+            // Preserve the original write order for unsorted archives and overlapping filenames.
+            if (!inOrder || !reader.copyEntriesInOrder(pages, ::openPage)) {
+                pages.sortWith { a, b -> a.compareToCaseInsensitiveNaturalOrder(b) }
+                pages.forEach { name ->
+                    openPage(name).use { output ->
+                        reader.getInputStream(name)?.use { input -> input.copyTo(output) }
+                    }
+                }
+            }
+            // KMK <--
         }
     }
     // SY <--
