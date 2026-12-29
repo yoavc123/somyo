@@ -8,6 +8,8 @@ class DownloadPreferences(
 ) {
 
     // KMK -->
+    val predictiveCache = preferenceStore.getBoolean("somyo_predictive_cache", false)
+    val predictiveDepth = preferenceStore.getInt("somyo_predictive_depth", 2)
     val storageLimits = preferenceStore.getStringSet("somyo_storage_limits")
     val largestFirst = preferenceStore.getBoolean("somyo_storage_largest_first", false)
     // KMK <--
