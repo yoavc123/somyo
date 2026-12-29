@@ -18,13 +18,13 @@ cat >MainActivity.java <<'JAVA'
 package app.somyo.startupcontrol;
 public class MainActivity extends android.app.Activity {
     protected void onCreate(android.os.Bundle state) {
-        android.util.Log.i("SomyoStartup", "activity");
+        android.util.Log.i("SomyoStartup", "activity " + android.os.SystemClock.elapsedRealtime());
         super.onCreate(state);
         android.widget.TextView label = new android.widget.TextView(this);
         label.setText("Control");
         setContentView(label);
         getWindow().getDecorView().getViewTreeObserver().registerFrameCommitCallback(
-            () -> android.util.Log.i("SomyoStartup", "library-frame"));
+            () -> android.util.Log.i("SomyoStartup", "library-frame " + android.os.SystemClock.elapsedRealtime()));
     }
 }
 JAVA
