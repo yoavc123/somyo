@@ -88,7 +88,10 @@ internal class ArchivePageLoader(private val reader: ArchiveReader) : PageLoader
                 // SY <--
                 ReaderPage(i).apply {
                     // SY -->
-                    stream = { imageBytes?.copyOf()?.inputStream() ?: reader.getInputStream(entry.name)!! }
+                    // KMK -->
+                    // The cached bytes are immutable. Each stream has an independent cursor.
+                    stream = { imageBytes?.inputStream() ?: reader.getInputStream(entry.name)!! }
+                    // KMK <--
                     // SY <--
                     status = Page.State.Ready
                 }
