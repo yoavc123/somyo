@@ -42,6 +42,11 @@ class LibraryPreferences(
         Preference.appStateKey("library_update_last_timestamp"),
         0L,
     )
+    // KMK -->
+    val adaptiveUpdates = preferenceStore.getBoolean("somyo_adaptive_updates", false)
+    val adaptiveFailures = preferenceStore.getStringSet(Preference.appStateKey("somyo_source_retries"), emptySet())
+    // KMK <--
+
     val autoUpdateInterval: Preference<Int> = preferenceStore.getInt("pref_library_update_interval_key", 0)
 
     // KMK -->
