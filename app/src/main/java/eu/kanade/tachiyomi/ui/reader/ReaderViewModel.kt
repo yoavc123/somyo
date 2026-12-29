@@ -142,6 +142,9 @@ class ReaderViewModel @JvmOverloads constructor(
 
     private val mutableState = MutableStateFlow(State())
     val state = mutableState.asStateFlow()
+    // KMK -->
+    internal val catchUp = MutableStateFlow<CatchUp?>(null)
+    // KMK <--
 
     private val eventChannel = Channel<Event>()
     val eventFlow = eventChannel.receiveAsFlow()
@@ -481,6 +484,15 @@ class ReaderViewModel @JvmOverloads constructor(
                         // SY <--
                     )
 
+                    // KMK -->
+                    if (readerPreferences.catchUp.get() && !incognitoMode && page == null && manga.source != MERGED_SOURCE_ID) {
+                        try {
+                            catchUp.value = CatchUp.find(mangaId, chapterId, getChaptersByMangaId.await(mangaId), loader!!)
+                        } catch (e: Exception) {
+                            if (e is CancellationException) throw e
+                        }
+                    }
+                    // KMK <--
                     loadChapter(
                         loader!!,
                         chapterList.first { chapterId == it.chapter.id },

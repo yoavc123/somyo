@@ -71,6 +71,11 @@ object SettingsReaderScreen : SearchableSettings {
             ),
             // KMK -->
             Preference.PreferenceItem.SwitchPreference(
+                preference = readerPref.catchUp,
+                title = stringResource(KMR.strings.catch_up),
+                subtitle = stringResource(KMR.strings.catch_up_intro),
+            ),
+            Preference.PreferenceItem.SwitchPreference(
                 preference = readerPref.smallerTapZone,
                 title = stringResource(KMR.strings.pref_viewer_nav_smaller_tap_zone),
             ),
