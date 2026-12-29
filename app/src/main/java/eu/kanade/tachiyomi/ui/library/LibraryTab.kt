@@ -118,6 +118,11 @@ data object LibraryTab : Tab {
         val settingsScreenModel = rememberScreenModel { LibrarySettingsScreenModel() }
         val state by screenModel.state.collectAsState()
 
+        // KMK -->
+        var home by androidx.compose.runtime.saveable.rememberSaveable {
+            mutableStateOf(settingsScreenModel.libraryPreferences.homeStart.get())
+        }
+        // KMK <--
         val snackbarHostState = remember { SnackbarHostState() }
         // KMK -->
         var transferIds by remember { mutableStateOf<List<Long>>(emptyList()) }
@@ -167,6 +172,9 @@ data object LibraryTab : Tab {
                     onClickInvertSelection = screenModel::invertSelection,
                     onClickFilter = screenModel::showSettingsDialog,
                     onClickRefresh = { onClickRefresh(state.activeCategory) },
+                    // KMK -->
+                    onHome = { home = true },
+                    // KMK <--
                     onClickGlobalUpdate = { onClickRefresh(null) },
                     onClickOpenRandomManga = {
                         scope.launch {
@@ -302,6 +310,19 @@ data object LibraryTab : Tab {
                 state.isLoading -> {
                     LoadingScreen(Modifier.padding(contentPadding))
                 }
+                // KMK -->
+                home && state.searchQuery == null && !state.selectionMode -> {
+                    LibraryHome(
+                        state,
+                        settingsScreenModel.libraryPreferences,
+                        Modifier.padding(contentPadding),
+                        close = { home = false },
+                        open = { navigator.push(MangaScreen(it)) },
+                        downloads = { navigator.push(eu.kanade.tachiyomi.ui.download.DownloadQueueScreen) },
+                        stats = { navigator.push(eu.kanade.tachiyomi.ui.stats.StatsScreen()) },
+                    )
+                }
+                // KMK <--
                 state.searchQuery.isNullOrEmpty() && !state.hasActiveFilters && state.isLibraryEmpty -> {
                     val handler = LocalUriHandler.current
                     EmptyScreen(

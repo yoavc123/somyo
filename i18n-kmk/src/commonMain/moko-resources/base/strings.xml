@@ -113,6 +113,17 @@
     <string name="download_cache_renew_interval_2hour">2 hours</string>
     <string name="download_cache_renew_interval_6hour">6 hours</string>
     <string name="download_cache_renew_interval_12hour">12 hours</string>
+    <string name="home_open">Customize home</string>
+    <string name="home_start">Open home on startup</string>
+    <string name="home_stats">Your library</string>
+    <string name="home_numbers">%1$d titles · %2$d chapters read · %3$d unread</string>
+    <string name="home_recent">Recently released</string>
+    <string name="home_rules">Smart categories</string>
+    <string name="home_shortcuts">Shortcuts</string>
+    <string name="home_up">Move up</string>
+    <string name="home_down">Move down</string>
+    <string name="home_empty">No matching titles</string>
+    <string name="home_back">Show full library</string>
     <string name="download_cache_renew_interval_24hour">1 day</string>
     <string name="download_cache_renew_interval_info">If set to "manual", either refresh each manga or using the "Reindex downloads" action in "Advanced"</string>
     <!-- Tracking section -->
