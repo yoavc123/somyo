@@ -297,6 +297,17 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             // SY -->
         } else {
             when (group) {
+                // KMK -->
+                LibraryGroup.SMART -> {
+                    val rule = SmartCategory.entries.find { it.id == groupExtra?.toLongOrNull() }
+                    when {
+                        groupExtra == null -> libraryManga
+                        rule == null -> emptyList()
+                        else -> libraryManga.filter(rule.matches)
+                    }
+                }
+                // KMK <--
+
                 LibraryGroup.BY_TRACK_STATUS -> {
                     val trackingExtra = groupExtra?.toIntOrNull() ?: -1
                     val tracks = getTracks.await().groupBy { it.mangaId }

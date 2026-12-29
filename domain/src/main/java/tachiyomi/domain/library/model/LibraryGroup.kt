@@ -11,6 +11,9 @@ object LibraryGroup {
     const val BY_STATUS = 2
     const val BY_TRACK_STATUS = 3
     const val UNGROUPED = 4
+    // KMK -->
+    const val SMART = 5
+    // KMK <--
 
     fun groupTypeStringRes(type: Int): StringResource {
         return when (type) {

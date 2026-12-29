@@ -131,6 +131,9 @@ data object LibraryTab : Tab {
                 group = state.groupType,
                 groupExtra = when (state.groupType) {
                     LibraryGroup.BY_DEFAULT -> null
+                    // KMK -->
+                    LibraryGroup.SMART -> category?.id?.toString()
+                    // KMK <--
                     LibraryGroup.BY_SOURCE, LibraryGroup.BY_TRACK_STATUS -> category?.id?.toString()
                     LibraryGroup.BY_STATUS -> category?.id?.minus(1)?.toString()
                     else -> null
