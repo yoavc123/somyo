@@ -335,6 +335,7 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         // KMK -->
         if (profileProcess == packageName) {
             LibraryUpdateJob.setupTask(this)
+            eu.kanade.tachiyomi.data.library.ChapterDigest.restore(this)
             BackupCreateJob.setupTask(this)
             SyncDataJob.setupTask(this)
             EHentaiUpdateWorker.scheduleBackground(this)

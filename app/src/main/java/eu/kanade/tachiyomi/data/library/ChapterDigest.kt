@@ -15,6 +15,13 @@ internal object ChapterDigest {
     private fun key() = "somyo.digest." + ProfileRuntime.id
 
     @Synchronized
+    fun restore(context: Context) {
+        val prefs = context.getSharedPreferences(key(), Context.MODE_PRIVATE)
+        val mode = prefs.getInt("mode", 0)
+        if (mode < 0 && prefs.getInt("pending", 0) > 0) add(context, 0, mode)
+    }
+
+    @Synchronized
     fun change(context: Context, mode: Int) {
         context.workManager.cancelUniqueWork(key())
         add(context, 0, mode)
@@ -30,11 +37,18 @@ internal object ChapterDigest {
             prefs.edit().clear().apply()
             return
         }
-        prefs.edit().putInt("pending", count).putInt("mode", mode).apply()
+        val now = System.currentTimeMillis()
+        val due = if (mode == prefs.getInt("mode", 0) && prefs.contains("due")) {
+            prefs.getLong("due", now)
+        } else {
+            now + TimeUnit.DAYS.toMillis(DigestPolicy.days(mode))
+        }
+        prefs.edit().putInt("pending", count).putInt("mode", mode).putLong("due", due).apply()
         if (mode < 0) {
             val request = OneTimeWorkRequestBuilder<ChapterDigestWorker>()
                 .setInputData(workDataOf("profile" to ProfileRuntime.id, "mode" to mode))
-                .setInitialDelay(DigestPolicy.days(mode), TimeUnit.DAYS)
+                .addTag(ProfileRuntime.workTag)
+                .setInitialDelay((due - now).coerceAtLeast(0L), TimeUnit.MILLISECONDS)
                 .build()
             context.workManager.enqueueUniqueWork(key(), ExistingWorkPolicy.KEEP, request)
         }
