@@ -16,6 +16,7 @@ class LibraryPreferences(
 
     // KMK -->
     val smartRules = preferenceStore.getString("somyo_smart_rules")
+    val smartMatches = preferenceStore.getStringSet("somyo_smart_matches")
     // KMK <--
 
     val displayMode: Preference<LibraryDisplayMode> = preferenceStore.getObjectFromString(
