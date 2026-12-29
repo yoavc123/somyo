@@ -144,6 +144,13 @@
     <string name="auto_update_app">Auto-update app</string>
     <string name="auto_update_app_disable_auto_download">Don't auto download update</string>
     <!-- Onboarding section -->
+    <string name="pack_title">Configuration packages</string>
+    <string name="pack_export">Export configuration</string>
+    <string name="pack_import">Import configuration</string>
+    <string name="pack_done">Configuration saved</string>
+    <string name="pack_failed">Could not read or write this package. Check the file, version and supported rules.</string>
+    <string name="pack_review">Replace reader settings, library layout and smart rules? Review any automatic actions below.</string>
+    <string name="pack_help">Includes reader options, grid columns, badges, update restrictions and smart rules. Rule text may contain personal labels. Excludes titles, history and accounts.</string>
     <string name="onboarding_permission_external_storage">Access media files permission</string>
     <string name="onboarding_permission_external_storage_description">Allow using custom covers in entry's Edit Info</string>
     <string name="onboarding_permission_writing_external_storage_description">Allow saving covers &amp; using custom covers in entry's Edit Info</string>
