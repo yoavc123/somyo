@@ -29,6 +29,10 @@ def instrument():
     marker = '(context as? MainActivity)?.ready = true'
     assert source.count(marker) == 1 and PROBE not in source
     path.write_text(source.replace(marker, marker + PROBE))
+    main = path.parent.parent / "main/MainActivity.kt"
+    marker = "val isLaunch = savedInstanceState == null"
+    assert main.read_text().count(marker) == 1
+    main.write_text(main.read_text().replace(marker, '// KMK -->\n        android.util.Log.i("SomyoStartup", "activity")\n        // KMK <--\n        ' + marker))
 
 
 def adb(*args, data=None):
@@ -49,10 +53,13 @@ def sample(cold):
     assert cold or before == pid, (before, pid)
     for _ in range(50):
         logs = adb('logcat', '-d', '-v', 'epoch', 'SomyoStartup:I', '*:S')
-        marks = re.findall(r'^(\d+\.\d+)\s+(\d+)\s+.*SomyoStartup\s*:\s*(begin|library-frame)', logs, re.M)
+        marks = re.findall(r'^(\d+\.\d+)\s+(\d+)\s+.*SomyoStartup\s*:\s*(begin|activity|library-frame)', logs, re.M)
         starts = [float(t) for t, _, m in marks if m == 'begin']
         ends = [float(t) for t, p, m in marks if p == pid and m == 'library-frame']
-        if starts and ends:
+        activities = [float(t) for t, p, m in marks if p == pid and m == 'activity']
+        if starts and ends and activities:
+            assert starts[0] <= activities[0] <= ends[0]
+            print('to activity ms', round(1000 * (activities[0] - starts[0])), end=' ')
             return round(1000 * (ends[0] - starts[0]))
         time.sleep(.1)
     raise RuntimeError((result, logs[-1200:]))

@@ -347,9 +347,16 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         // SY -->
         val preference = preferenceStore.getInt(Preference.appStateKey("eh_last_version_code"), 0)
         // SY <--
-        logcat { "Migration from ${preference.get()} to ${BuildConfig.VERSION_CODE}" }
+        // KMK -->
+        // Match MigrationStrategyFactory's no-op case without constructing every migration.
+        val old = preference.get()
+        if (old != 0 && old >= BuildConfig.VERSION_CODE) return
+        logcat { "Migration from $old to ${BuildConfig.VERSION_CODE}" }
+        // KMK <--
         Migrator.initialize(
-            old = preference.get(),
+            // KMK -->
+            old = old,
+            // KMK <--
             new = BuildConfig.VERSION_CODE,
             migrations = migrations,
             onMigrationComplete = {
@@ -513,8 +520,12 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
             *printers.toTypedArray(),
         )
 
-        xLogD("Application booting...")
-        xLogD(CrashLogUtil(applicationContext).getDebugInfo())
+        // KMK -->
+        if (logLevel <= LogLevel.DEBUG) {
+            xLogD("Application booting...")
+            xLogD(CrashLogUtil(applicationContext).getDebugInfo())
+        }
+        // KMK <--
     }
 
     private inner class DisableIncognitoReceiver : BroadcastReceiver() {

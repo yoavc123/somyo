@@ -96,11 +96,12 @@ internal class ProfileRegistry(private val directory: File, private val defaultN
     }
 
     @Synchronized
-    fun completeStartup(id: String) {
+    fun completeStartup(id: String): ProfileState {
         val state = read()
         if (state.active == id && state.starting) {
-            write(state.copy(previous = null, starting = false))
+            return state.copy(previous = null, starting = false).also { write(it) }
         }
+        return state
     }
 
     private fun write(state: ProfileState) {
