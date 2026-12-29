@@ -49,10 +49,14 @@ jobs:
             python3 tools/performance/startup.py instrument
             echo "Running $variant"
             ./gradlew :app:installDebug -Pprofile-transfer-acceptance --max-workers=2
+            path=$(adb shell pm path app.somyo.profilesAcceptance.dev | sed -n 's/^package://p' | head -1 | tr -d '\r')
+            adb pull "$path" "$RUNNER_TEMP/$variant.apk"
+            adb uninstall app.somyo.profilesAcceptance.dev
+          done
+          for variant in baseline optimized optimized baseline optimized baseline baseline optimized; do
+            echo "Running $variant"
+            adb install "$RUNNER_TEMP/$variant.apk"
             adb shell pm grant app.somyo.profilesAcceptance.dev android.permission.POST_NOTIFICATIONS || true
-            python3 -u tools/performance/startup.py measure
-            echo "Fully compiled $variant"
-            adb shell cmd package compile -m speed -f app.somyo.profilesAcceptance.dev | grep Success
             python3 -u tools/performance/startup.py measure
             adb uninstall app.somyo.profilesAcceptance.dev
           done

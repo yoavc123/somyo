@@ -78,7 +78,7 @@ def measure():
         adb('shell', 'run-as ' + PACKAGE + " sh -c 'cat > shared_prefs/" + PACKAGE + "_preferences.xml'", data=prefs)
     print('Warmup', sample(True), sample(False))
     times = {'cold': [], 'warm': []}
-    for _ in range(20):
+    for _ in range(20 if CONTROL else 10):
         for mode in times:
             times[mode].append(sample(mode == 'cold'))
             print(mode, times[mode][-1])
