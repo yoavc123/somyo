@@ -27,7 +27,9 @@ import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceScreenModel.Listi
 import eu.kanade.tachiyomi.ui.browse.source.feed.SourceFeedScreen
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchScreen
 import exh.ui.smartsearch.SmartSearchScreen
-import kotlinx.collections.immutable.persistentListOf
+// KMK -->
+import kotlinx.collections.immutable.toPersistentList
+// KMK <--
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import tachiyomi.i18n.MR
@@ -49,21 +51,24 @@ fun Screen.sourcesTab(
             true -> MR.strings.label_sources
             false -> SYMR.strings.find_in_another_source
         },
-        actions = persistentListOf(
+        // KMK -->
+        actions = listOfNotNull(
             AppBar.Action(
                 title = stringResource(MR.strings.action_global_search),
                 icon = Icons.Outlined.TravelExplore,
                 onClick = { navigator.push(GlobalSearchScreen(smartSearchConfig?.origTitle ?: "")) },
             ),
-            // KMK -->
-            AppBar.Action(
-                title = stringResource(KMR.strings.action_toggle_nsfw_only),
-                icon = Icons.Outlined._18UpRating,
-                iconTint = if (state.nsfwOnly) MaterialTheme.colorScheme.error else LocalContentColor.current,
-                onClick = { screenModel.toggleNsfwOnly() },
-            ),
-            // KMK <--
-        ).let {
+            if (state.nsfwEnabled) {
+                AppBar.Action(
+                    title = stringResource(KMR.strings.action_toggle_nsfw_only),
+                    icon = Icons.Outlined._18UpRating,
+                    iconTint = if (state.nsfwOnly) MaterialTheme.colorScheme.error else LocalContentColor.current,
+                    onClick = { screenModel.toggleNsfwOnly() },
+                )
+            } else {
+                null
+            },
+        ).toPersistentList().let {
             when (smartSearchConfig) {
                 null -> {
                     it.add(
@@ -78,6 +83,7 @@ fun Screen.sourcesTab(
                 else -> it
             }
         },
+        // KMK <--
         // SY <--
         content = { contentPadding, snackbarHostState ->
             SourcesScreen(

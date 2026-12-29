@@ -25,7 +25,9 @@ import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.ui.browse.extension.details.ExtensionDetailsScreen
 import eu.kanade.tachiyomi.ui.webview.WebViewScreen
 import eu.kanade.tachiyomi.util.system.isPackageInstalled
-import kotlinx.collections.immutable.persistentListOf
+// KMK -->
+import kotlinx.collections.immutable.toPersistentList
+// KMK <--
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -44,19 +46,22 @@ fun extensionsTab(
         titleRes = MR.strings.label_extensions,
         badgeNumber = state.updates.takeIf { it > 0 },
         searchEnabled = true,
-        actions = persistentListOf(
-            // KMK -->
-            AppBar.Action(
-                title = stringResource(KMR.strings.action_toggle_nsfw_only),
-                icon = Icons.Outlined._18UpRating,
-                iconTint = if (state.nsfwOnly) MaterialTheme.colorScheme.error else LocalContentColor.current,
-                onClick = { extensionsScreenModel.toggleNsfwOnly() },
-            ),
+        // KMK -->
+        actions = listOfNotNull(
+            if (state.nsfwEnabled) {
+                AppBar.Action(
+                    title = stringResource(KMR.strings.action_toggle_nsfw_only),
+                    icon = Icons.Outlined._18UpRating,
+                    iconTint = if (state.nsfwOnly) MaterialTheme.colorScheme.error else LocalContentColor.current,
+                    onClick = { extensionsScreenModel.toggleNsfwOnly() },
+                )
+            } else {
+                null
+            },
             AppBar.OverflowAction(
                 title = stringResource(MR.strings.action_webview_refresh),
                 onClick = extensionsScreenModel::findAvailableExtensions,
             ),
-            // KMK <--
             AppBar.OverflowAction(
                 title = stringResource(MR.strings.action_filter),
                 onClick = { navigator.push(ExtensionFilterScreen()) },
@@ -65,7 +70,8 @@ fun extensionsTab(
                 title = stringResource(MR.strings.extensionStores),
                 onClick = { navigator.push(ExtensionStoresScreen()) },
             ),
-        ),
+        ).toPersistentList(),
+        // KMK <--
         content = { contentPadding, _ ->
             BackHandler(enabled = state.searchQuery != null) {
                 extensionsScreenModel.search(null)

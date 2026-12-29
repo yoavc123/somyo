@@ -776,7 +776,10 @@ object SettingsAdvancedScreen : SearchableSettings {
             title = stringResource(SYMR.strings.developer_tools),
             preferenceItems = persistentListOf(
                 Preference.PreferenceItem.SwitchPreference(
+                    // KMK -->
                     preference = exhPreferences.isHentaiEnabled,
+                    enabled = sourcePreferences.showNsfwSource.collectAsState().value,
+                    // KMK <--
                     title = stringResource(SYMR.strings.toggle_hentai_features),
                     subtitle = stringResource(SYMR.strings.toggle_hentai_features_summary),
                     onValueChanged = {

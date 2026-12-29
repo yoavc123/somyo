@@ -33,6 +33,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+// KMK -->
+import kotlinx.coroutines.flow.combine
+// KMK <--
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -86,8 +89,13 @@ class ExtensionManager(
     private val availableExtensionMapFlow = MutableStateFlow(emptyMap<String, Extension.Available>())
 
     // SY -->
-    val availableExtensionsFlow = availableExtensionMapFlow.map { it.filterNotBlacklisted().values.toList() }
-        .stateIn(scope, SharingStarted.Lazily, availableExtensionMapFlow.value.values.toList())
+    // KMK -->
+    val availableExtensionsFlow = availableExtensionMapFlow
+        .combine(preferences.showNsfwSource.changes()) { extensions, enabled ->
+            extensions.filterNotBlacklisted().values.filter { enabled || !it.isNsfw }
+        }
+        .stateIn(scope, SharingStarted.Lazily, emptyList())
+    // KMK <--
     // SY <--
 
     private val untrustedExtensionMapFlow = MutableStateFlow(emptyMap<String, Extension.Untrusted>())
@@ -95,6 +103,11 @@ class ExtensionManager(
 
     init {
         initExtensions()
+        // KMK -->
+        scope.launch {
+            preferences.showNsfwSource.changes().collect { updatePendingUpdatesCount() }
+        }
+        // KMK <--
         ExtensionInstallReceiver(InstallationListener()).register(context)
     }
 
@@ -332,6 +345,9 @@ class ExtensionManager(
      * @param extension The extension to be installed.
      */
     fun installExtension(extension: Extension.Available): Flow<InstallStep> {
+        // KMK -->
+        if (extension.isNsfw && !preferences.showNsfwSource.get()) return emptyFlow()
+        // KMK <--
         return installer.downloadAndInstall(extension.apkUrl, extension)
     }
 
@@ -506,7 +522,10 @@ class ExtensionManager(
     }
 
     private fun updatePendingUpdatesCount() {
-        val pendingUpdateCount = installedExtensionMapFlow.value.values.count { it.hasUpdate }
+        // KMK -->
+        val enabled = preferences.showNsfwSource.get()
+        val pendingUpdateCount = installedExtensionMapFlow.value.values.count { it.hasUpdate && (enabled || !it.isNsfw) }
+        // KMK <--
         preferences.extensionUpdatesCount.set(pendingUpdateCount)
         if (pendingUpdateCount == 0) {
             ExtensionUpdateNotifier(context).dismiss()
@@ -516,6 +535,10 @@ class ExtensionManager(
     private operator fun <T : Extension> Map<String, T>.plus(extension: T) = plus(extension.pkgName to extension)
 
     private fun <T : Extension> StateFlow<Map<String, T>>.mapExtensions(scope: CoroutineScope): StateFlow<List<T>> {
-        return map { it.values.toList() }.stateIn(scope, SharingStarted.Lazily, value.values.toList())
+        // KMK -->
+        return combine(preferences.showNsfwSource.changes()) { extensions, enabled ->
+            extensions.values.filter { enabled || !it.isNsfw }
+        }.stateIn(scope, SharingStarted.Lazily, emptyList())
+        // KMK <--
     }
 }

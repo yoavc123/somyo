@@ -2,6 +2,9 @@ package eu.kanade.tachiyomi.data.track.myanimelist
 
 import android.net.Uri
 import androidx.core.net.toUri
+// KMK -->
+import eu.kanade.domain.source.service.SourcePreferences
+// KMK <--
 import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.track.model.TrackMangaMetadata
@@ -40,6 +43,9 @@ class MyAnimeListApi(
 ) {
 
     private val json: Json by injectLazy()
+    // KMK -->
+    private val sourcePreferences: SourcePreferences by injectLazy()
+    // KMK <--
 
     private val authClient = client.newBuilder().addInterceptor(interceptor).build()
 
@@ -84,7 +90,9 @@ class MyAnimeListApi(
             val url = "$BASE_API_URL/manga".toUri().buildUpon()
                 // MAL API throws a 400 when the query is over 64 characters...
                 .appendQueryParameter("q", query.take(64))
-                .appendQueryParameter("nsfw", "true")
+                // KMK -->
+                .appendQueryParameter("nsfw", sourcePreferences.showNsfwSource.get().toString())
+                // KMK <--
                 .appendQueryParameter("fields", SEARCH_FIELDS)
                 .build()
             with(json) {

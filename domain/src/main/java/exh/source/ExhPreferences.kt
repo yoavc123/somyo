@@ -19,13 +19,18 @@ class ExhPreferences(
     // KMK <--
 
     // SY -->
-    val isHentaiEnabled: Preference<Boolean> = preferenceStore.getBoolean("eh_is_hentai_enabled", false)
+    // KMK -->
+    private val nsfw = NsfwPreferences(preferenceStore)
+    val isHentaiEnabled = nsfw.integrated
+    // KMK <--
 
     // KMK -->
     val ehIncognitoMode: Preference<Boolean> = preferenceStore.getBoolean("eh_incognito_mode", false)
     // KMK <--
 
-    val enableExhentai: Preference<Boolean> = preferenceStore.getBoolean(Preference.privateKey("enable_exhentai"), false)
+    // KMK -->
+    val enableExhentai = nsfw.exHentai
+    // KMK <--
 
     val imageQuality: Preference<String> = preferenceStore.getString("ehentai_quality", "auto")
 

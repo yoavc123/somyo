@@ -47,6 +47,13 @@ class ExtensionsScreenModel(
     private val currentDownloads = MutableStateFlow<Map<String, InstallStep>>(hashMapOf())
 
     init {
+        // KMK -->
+        preferences.showNsfwSource.changes()
+            .onEach { enabled ->
+                mutableState.update { it.copy(nsfwEnabled = enabled, nsfwOnly = enabled && it.nsfwOnly) }
+            }
+            .launchIn(screenModelScope)
+        // KMK <--
         val context = Injekt.get<Application>()
         val extensionMapper: (Map<String, InstallStep>) -> ((Extension) -> ExtensionUiModel.Item) = { map ->
             {
@@ -264,7 +271,7 @@ class ExtensionsScreenModel(
     // KMK -->
     fun toggleNsfwOnly() {
         mutableState.update {
-            it.copy(nsfwOnly = !it.nsfwOnly)
+            it.copy(nsfwOnly = it.nsfwEnabled && !it.nsfwOnly)
         }
     }
     // KMK <--
@@ -278,6 +285,7 @@ class ExtensionsScreenModel(
         val installer: BasePreferences.ExtensionInstaller? = null,
         val searchQuery: String? = null,
         // KMK -->
+        val nsfwEnabled: Boolean = false,
         val nsfwOnly: Boolean = false,
         // KMK <--
     ) {

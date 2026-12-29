@@ -173,12 +173,17 @@ private fun ColumnScope.FilterPage(
         )
     }
     // SY -->
-    val filterLewd by screenModel.libraryPreferences.filterLewd.collectAsState()
-    TriStateItem(
-        label = stringResource(SYMR.strings.lewd),
-        state = filterLewd,
-        onClick = { screenModel.toggleFilter(LibraryPreferences::filterLewd) },
-    )
+    // KMK -->
+    val nsfwEnabled by screenModel.nsfwEnabled.collectAsState()
+    if (nsfwEnabled) {
+        val filterLewd by screenModel.libraryPreferences.filterLewd.collectAsState()
+        TriStateItem(
+            label = stringResource(SYMR.strings.lewd),
+            state = filterLewd,
+            onClick = { screenModel.toggleFilter(LibraryPreferences::filterLewd) },
+        )
+    }
+    // KMK <--
     // SY <--
 
     // KMK -->

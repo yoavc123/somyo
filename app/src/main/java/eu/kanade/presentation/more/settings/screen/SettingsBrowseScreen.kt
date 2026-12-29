@@ -17,6 +17,9 @@ import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoresScreen
 import eu.kanade.tachiyomi.ui.category.sources.SourceCategoryScreen
 import eu.kanade.tachiyomi.util.system.AuthenticatorUtil.authenticate
+// KMK -->
+import exh.source.ExhPreferences
+// KMK <--
 import kotlinx.collections.immutable.persistentListOf
 import mihon.domain.extension.interactor.GetExtensionStoreCountAsFlow
 import tachiyomi.core.common.i18n.stringResource
@@ -155,13 +158,19 @@ object SettingsBrowseScreen : SearchableSettings {
                 preferenceItems = persistentListOf(
                     Preference.PreferenceItem.SwitchPreference(
                         preference = sourcePreferences.showNsfwSource,
-                        title = stringResource(MR.strings.pref_show_nsfw_source),
-                        subtitle = stringResource(MR.strings.requires_app_restart),
-                        onValueChanged = {
-                            (context as FragmentActivity).authenticate(
-                                title = context.stringResource(MR.strings.pref_category_nsfw_content),
+                        // KMK -->
+                        title = stringResource(KMR.strings.profile_nsfw_features),
+                        subtitle = stringResource(KMR.strings.profile_nsfw_summary),
+                        onValueChanged = { enabled ->
+                            val authenticated = (context as FragmentActivity).authenticate(
+                                title = context.stringResource(KMR.strings.profile_nsfw_features),
                             )
+                            if (authenticated && enabled) {
+                                Injekt.get<ExhPreferences>().isHentaiEnabled.set(true)
+                            }
+                            authenticated
                         },
+                        // KMK <--
                     ),
                     Preference.PreferenceItem.InfoPreference(stringResource(MR.strings.parental_controls_info)),
                 ),
