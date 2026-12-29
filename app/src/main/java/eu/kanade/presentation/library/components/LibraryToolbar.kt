@@ -39,6 +39,9 @@ fun LibraryToolbar(
     onClickFilter: () -> Unit,
     onClickRefresh: () -> Unit,
     onClickGlobalUpdate: () -> Unit,
+    // KMK -->
+    onLocalPicks: () -> Unit,
+    // KMK <--
     onClickOpenRandomManga: () -> Unit,
     onClickSyncNow: () -> Unit,
     // SY -->
@@ -64,6 +67,9 @@ fun LibraryToolbar(
         onClickFilter = onClickFilter,
         onClickRefresh = onClickRefresh,
         onClickGlobalUpdate = onClickGlobalUpdate,
+        // KMK -->
+        onLocalPicks = onLocalPicks,
+        // KMK <--
         onClickOpenRandomManga = onClickOpenRandomManga,
         onClickSyncNow = onClickSyncNow,
         // SY -->
@@ -84,6 +90,9 @@ private fun LibraryRegularToolbar(
     onClickFilter: () -> Unit,
     onClickRefresh: () -> Unit,
     onClickGlobalUpdate: () -> Unit,
+    // KMK -->
+    onLocalPicks: () -> Unit,
+    // KMK <--
     onClickOpenRandomManga: () -> Unit,
     onClickSyncNow: () -> Unit,
     // SY -->
@@ -136,6 +145,12 @@ private fun LibraryRegularToolbar(
                         title = stringResource(MR.strings.action_update_category),
                         onClick = onClickRefresh,
                     ),
+                    // KMK -->
+                    AppBar.OverflowAction(
+                        title = stringResource(tachiyomi.i18n.kmk.KMR.strings.local_picks),
+                        onClick = onLocalPicks,
+                    ),
+                    // KMK <--
                     AppBar.OverflowAction(
                         title = stringResource(MR.strings.action_open_random_manga),
                         onClick = onClickOpenRandomManga,

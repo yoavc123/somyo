@@ -123,6 +123,16 @@ data object LibraryTab : Tab {
         var transferIds by remember { mutableStateOf<List<Long>>(emptyList()) }
         // KMK <--
 
+        // KMK -->
+        var picks by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+        if (picks) {
+            LocalPicks(state, { picks = false }) {
+                picks = false
+                navigator.push(MangaScreen(it))
+            }
+        }
+        // KMK <--
+
         val onClickRefresh: (Category?) -> Boolean = { category ->
             // SY -->
             val started = LibraryUpdateJob.startNow(
@@ -168,6 +178,9 @@ data object LibraryTab : Tab {
                     onClickFilter = screenModel::showSettingsDialog,
                     onClickRefresh = { onClickRefresh(state.activeCategory) },
                     onClickGlobalUpdate = { onClickRefresh(null) },
+                    // KMK -->
+                    onLocalPicks = { picks = true },
+                    // KMK <--
                     onClickOpenRandomManga = {
                         scope.launch {
                             val randomItem = screenModel.getRandomLibraryItemForCurrentCategory()
