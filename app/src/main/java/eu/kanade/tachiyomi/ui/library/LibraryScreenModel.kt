@@ -74,10 +74,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.dropWhile
-import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -183,9 +181,7 @@ class LibraryScreenModel(
         screenModelScope.launchIO {
             combine(
                 combine(
-                    // KMK -->
-                    state.map { it.searchQuery }.libraryInput(),
-                    // KMK <--
+                    state.map { it.searchQuery }.distinctUntilChanged().debounce(SEARCH_DEBOUNCE_MILLIS),
                     getCategories.subscribe(),
                     getFavoritesFlow(),
                     ::Triple,
@@ -799,11 +795,7 @@ class LibraryScreenModel(
             libraryManga.map { manga ->
                 // Display mode based on user preference: take it from global library setting or category
                 // KMK -->
-                val source = if (preferences.languageBadge || preferences.sourceBadge) {
-                    sourceManager.getOrStub(manga.manga.source)
-                } else {
-                    null
-                }
+                val source = sourceManager.getOrStub(manga.manga.source)
                 // KMK <--
                 LibraryItem(
                     libraryManga = manga,
@@ -831,10 +823,14 @@ class LibraryScreenModel(
                     } else {
                         false
                     },
+                    sourceLanguage = if (preferences.languageBadge) {
+                        sourceManager.getOrStub(manga.manga.source).lang
+                    } else {
+                        ""
+                    },
                     // KMK -->
-                    sourceLanguage = if (preferences.languageBadge) source?.lang.orEmpty() else "",
                     useLangIcon = preferences.useLangIcon,
-                    source = if (preferences.sourceBadge && source != null) {
+                    source = if (preferences.sourceBadge) {
                         DomainSource(
                             source.id,
                             source.lang,
@@ -1890,17 +1886,3 @@ class LibraryScreenModel(
     }
     // KMK <--
 }
-
-// KMK -->
-// The initial unfiltered library has no user input to wait for.
-internal fun Flow<String?>.libraryInput(): Flow<String?> = flow {
-    var firstEmission = true
-    emitAll(
-        this@libraryInput.distinctUntilChanged().debounce { query ->
-            val initialLibrary = firstEmission && query == null
-            firstEmission = false
-            if (initialLibrary) 0L else SEARCH_DEBOUNCE_MILLIS
-        },
-    )
-}
-// KMK <--

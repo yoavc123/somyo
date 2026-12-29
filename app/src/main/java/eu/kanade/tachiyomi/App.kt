@@ -347,16 +347,9 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         // SY -->
         val preference = preferenceStore.getInt(Preference.appStateKey("eh_last_version_code"), 0)
         // SY <--
-        // KMK -->
-        // Match MigrationStrategyFactory's no-op case without constructing every migration.
-        val old = preference.get()
-        if (old != 0 && old >= BuildConfig.VERSION_CODE) return
-        logcat { "Migration from $old to ${BuildConfig.VERSION_CODE}" }
-        // KMK <--
+        logcat { "Migration from ${preference.get()} to ${BuildConfig.VERSION_CODE}" }
         Migrator.initialize(
-            // KMK -->
-            old = old,
-            // KMK <--
+            old = preference.get(),
             new = BuildConfig.VERSION_CODE,
             migrations = migrations,
             onMigrationComplete = {
@@ -440,18 +433,13 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
             // Override the value passed as X-Requested-With in WebView requests
             val stackTrace = Thread.currentThread().stackTrace
             // KMK -->
-            val isChromiumCall = stackTrace.any { trace ->
-                val name = trace.className
-                if (!name.startsWith("org.chromium.", ignoreCase = true)) return@any false
-                when (name.lowercase()) {
-                    "org.chromium.base.buildinfo", "org.chromium.base.apkinfo" -> when (trace.methodName.lowercase()) {
-                        "getall", "getpackagename", "<init>" -> true
-                        else -> false
-                    }
-                    else -> false
-                }
-            }
+            val chromiumClasses = setOf("org.chromium.base.buildinfo", "org.chromium.base.apkinfo")
+            val chromiumMethods = setOf("getall", "getpackagename", "<init>")
             // KMK <--
+            val isChromiumCall = stackTrace.any { trace ->
+                trace.className.lowercase() in chromiumClasses &&
+                    trace.methodName.lowercase() in chromiumMethods
+            }
 
             if (isChromiumCall) return WebViewUtil.spoofedPackageName(applicationContext)
         } catch (_: Exception) {
@@ -525,12 +513,8 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
             *printers.toTypedArray(),
         )
 
-        // KMK -->
-        if (logLevel <= LogLevel.DEBUG) {
-            xLogD("Application booting...")
-            xLogD(CrashLogUtil(applicationContext).getDebugInfo())
-        }
-        // KMK <--
+        xLogD("Application booting...")
+        xLogD(CrashLogUtil(applicationContext).getDebugInfo())
     }
 
     private inner class DisableIncognitoReceiver : BroadcastReceiver() {

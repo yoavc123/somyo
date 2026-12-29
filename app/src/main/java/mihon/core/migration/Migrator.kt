@@ -1,5 +1,6 @@
 package mihon.core.migration
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -25,18 +26,16 @@ object Migrator {
         result = strategy(migrations)
     }
 
-    // KMK -->
-    suspend fun await(): Boolean = result?.await() ?: false
-    // KMK <--
+    suspend fun await(): Boolean {
+        val result = result ?: CompletableDeferred(false)
+        return result.await()
+    }
 
     fun release() {
         result = null
     }
 
-    // KMK -->
-    fun awaitAndRelease(): Boolean {
-        val pending = result ?: return false
-        return runBlocking { pending.await() }.also { release() }
+    fun awaitAndRelease(): Boolean = runBlocking {
+        await().also { release() }
     }
-    // KMK <--
 }
