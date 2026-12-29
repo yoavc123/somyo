@@ -96,9 +96,15 @@ WHERE M.source = 6969;
 library:
 SELECT *
 FROM libraryView
-WHERE libraryView.favorite = 1;
+WHERE libraryView.favorite = 1
+-- KMK -->
+ORDER BY libraryView._id;
+-- KMK <--
 
 readMangaNonLibrary:
 SELECT *
 FROM libraryView
-WHERE libraryView.favorite = 0 AND libraryView.readCount != 0;
+WHERE libraryView.favorite = 0 AND libraryView.readCount != 0
+-- KMK -->
+ORDER BY libraryView._id;
+-- KMK <--

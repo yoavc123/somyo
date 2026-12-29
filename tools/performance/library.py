@@ -1,13 +1,20 @@
-"""Run from the repository root with Python 3 and the baseline commit available."""
+"""Run from the repository root with Python 3."""
+import argparse
 import pathlib
 import re
 import sqlite3
 import statistics
-import subprocess
 import time
 
+from library_regression import queries
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--merged", action="store_true", help="Include 100 merged titles with two children each")
+args = parser.parse_args()
+
 p = 'data/src/main/sqldelight/tachiyomi/view/libraryView.sq'
-old = subprocess.check_output(['git', 'show', '05c386e:' + p], text=True).split('library:')[0]
+old = pathlib.Path("data/src/main/sqldelight/tachiyomi/migrations/41.sqm").read_text().split("DROP VIEW IF EXISTS libraryView;")[1]
+selects = ["SELECT * FROM libraryView WHERE favorite=1", queries()[0]]
 c = sqlite3.connect(':memory:')
 # Use production tables and indexes. Omit SQLDelight type adapters and write triggers.
 tables = {'mangas', 'chapters', 'history', 'merged', 'excluded_scanlators', 'mangas_categories'}
@@ -30,6 +37,14 @@ INSERT INTO history(chapter_id,last_read,time_read) SELECT _id,_id,0 FROM chapte
 INSERT INTO excluded_scanlators VALUES(1,'a');
 INSERT INTO mangas_categories(manga_id,category_id) VALUES(1,3),(1,4);
 """)
+if args.merged:
+    c.executescript("""
+    UPDATE mangas SET source=6969 WHERE _id%100=0;
+    INSERT INTO merged(info_manga,get_chapter_updates,chapter_sort_mode,chapter_priority,
+                       download_chapters,merge_url,manga_url,manga_source,merge_id,manga_id)
+    SELECT 0,0,0,0,0,'','',1,_id,_id-1 FROM mangas WHERE source=6969
+    UNION ALL SELECT 0,0,0,0,0,'','',1,_id,_id-2 FROM mangas WHERE source=6969;
+    """)
 migration = pathlib.Path('data/src/main/sqldelight/tachiyomi/migrations/50.sqm').read_text()
 new = pathlib.Path(p).read_text().split('library:')[0]
 assert new.strip() in migration
@@ -42,11 +57,11 @@ for iteration in range(6):
     for index in (iteration % 2, 1 - iteration % 2):
         c.executescript('DROP VIEW IF EXISTS libraryView;' + [old, new][index])
         start = time.perf_counter()
-        rows = list(c.execute('SELECT * FROM libraryView WHERE favorite=1'))
+        rows = list(c.execute(selects[index]))
         elapsed = 1000 * (time.perf_counter() - start)
         if iteration == 0 and index == 0:
-            expected = sorted(rows)
-        assert sorted(rows) == expected
+            expected = rows
+        assert rows == expected
         if iteration:
             samples[index].append(elapsed)
 for name, values in zip(('baseline', 'optimized'), samples):
@@ -59,7 +74,7 @@ UPDATE mangas SET source=6969 WHERE _id IN (3,4,5,6);
 UPDATE mangas SET favorite=0 WHERE _id%3=0;
 DROP VIEW libraryView;
 """ + old)
-before = sorted(c.execute('SELECT * FROM libraryView'))
+before = list(c.execute('SELECT * FROM libraryView'))
 c.executescript(migration)
-assert before == sorted(c.execute('SELECT * FROM libraryView'))
+assert before == list(c.execute('SELECT * FROM libraryView ORDER BY _id'))
 print('Migration and result equivalence passed')
