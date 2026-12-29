@@ -263,6 +263,12 @@
     <string name="profile_transfer_working">Moving titles…</string>
     <string name="profile_transfer_preparing">Checking destination…</string>
     <string name="profile_transfer_result">%1$d moved · %2$d skipped · %3$d failed</string>
+    <string name="release_expected">Estimated release · %1$s · %2$s confidence</string>
+    <string name="release_late">Overdue since %1$s · %2$s confidence</string>
+    <string name="release_pause">Possible hiatus · expected %1$s</string>
+    <string name="release_high">high</string>
+    <string name="release_medium">medium</string>
+    <string name="release_low">low</string>
     <string name="profile_transfer_kept">Skipped or failed titles remain in the original library.</string>
     <string name="profile_transfer_busy">Wait for updates, sync, restores and active downloads to finish. Remove selected titles from the download queue before moving them.</string>
     <string name="profile_transfer_changed">Profile or title data changed. Review the transfer again.</string>

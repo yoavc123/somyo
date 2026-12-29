@@ -671,6 +671,11 @@ private fun MangaScreenSmallImpl(
                             interval = state.manga.fetchInterval,
                             // KMK <--
                         )
+                        // KMK -->
+                        if (state.manga.status.toInt() == eu.kanade.tachiyomi.source.model.SManga.ONGOING) {
+                            ForecastLabel(remember(state.chapters) { state.chapters.map { it.chapter.dateUpload } })
+                        }
+                        // KMK <--
                     }
 
                     // SY -->
@@ -1123,6 +1128,11 @@ private fun MangaScreenLargeImpl(
                             interval = state.manga.fetchInterval,
                             // KMK <--
                         )
+                        // KMK -->
+                        if (state.manga.status.toInt() == eu.kanade.tachiyomi.source.model.SManga.ONGOING) {
+                            ForecastLabel(remember(state.chapters) { state.chapters.map { it.chapter.dateUpload } })
+                        }
+                        // KMK <--
                         // SY -->
                         metadataDescription?.invoke(
                             state,
