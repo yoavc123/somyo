@@ -216,7 +216,7 @@ class MainActivity : BaseActivity() {
         }
 
         // KMK -->
-        val askOnLaunch = ProfileRuntime.registry.completeStartup(ProfileRuntime.id).askOnLaunch
+        ProfileRuntime.registry.completeStartup(ProfileRuntime.id)
         // KMK <--
 
         // Do not let the launcher create a new activity http://stackoverflow.com/questions/16283079
@@ -236,7 +236,8 @@ class MainActivity : BaseActivity() {
             // KMK -->
             var choosingReader by rememberSaveable {
                 mutableStateOf(
-                    intent.action == Intent.ACTION_MAIN && askOnLaunch,
+                    intent.action == Intent.ACTION_MAIN &&
+                        eu.kanade.tachiyomi.profile.ProfileRuntime.registry.read().askOnLaunch,
                 )
             }
             if (choosingReader) {
@@ -288,12 +289,10 @@ class MainActivity : BaseActivity() {
 
             // KMK -->
             // Moved above Navigator so CheckForUpdates can wait for the just-updated dialog
-            val previewLastVersion = remember {
-                Injekt.get<PreferenceStore>().getInt(
-                    Preference.appStateKey("preview_last_version_code"),
-                    0,
-                )
-            }
+            val previewLastVersion = Injekt.get<PreferenceStore>().getInt(
+                Preference.appStateKey("preview_last_version_code"),
+                0,
+            )
             val previewCurrentVersion = BuildConfig.COMMIT_COUNT.toInt()
             var isCheckingWhatsNew by remember { mutableStateOf(false) }
 
@@ -305,11 +304,7 @@ class MainActivity : BaseActivity() {
                         (isPreviewBuildType && previewCurrentVersion > previewLastVersion.get()),
                 )
             }
-            LaunchedEffect(previewCurrentVersion) {
-                if (previewLastVersion.get() != previewCurrentVersion) {
-                    previewLastVersion.set(previewCurrentVersion)
-                }
-            }
+            previewLastVersion.set(previewCurrentVersion)
             // KMK <--
 
             Navigator(

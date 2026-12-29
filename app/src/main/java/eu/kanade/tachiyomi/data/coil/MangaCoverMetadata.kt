@@ -20,28 +20,35 @@ object MangaCoverMetadata {
     private val preferences by injectLazy<LibraryPreferences>()
     private val coverCache by injectLazy<CoverCache>()
 
-    // KMK -->
     fun load() {
         val ratios = preferences.coverRatios.get()
-        val ratioMap = ConcurrentHashMap<Long, Float>(ratios.size)
-        for (entry in ratios) {
-            val id = entry.substringBefore('|').toLongOrNull() ?: continue
-            ratioMap[id] = entry.substringAfterLast('|').toFloatOrNull() ?: continue
-        }
-        MangaCover.coverRatioMap = ratioMap
-
+        MangaCover.coverRatioMap = ConcurrentHashMap(
+            ratios.mapNotNull {
+                val splits = it.split("|")
+                val id = splits.firstOrNull()?.toLongOrNull()
+                val ratio = splits.lastOrNull()?.toFloatOrNull()
+                if (id != null && ratio != null) {
+                    id to ratio
+                } else {
+                    null
+                }
+            }.toMap(),
+        )
         val colors = preferences.coverColors.get()
-        val colorMap = ConcurrentHashMap<Long, Pair<Int, Int>>(colors.size)
-        for (entry in colors) {
-            val id = entry.substringBefore('|').toLongOrNull() ?: continue
-            val values = entry.substringAfter('|', "")
-            val color = values.substringBefore('|').toIntOrNull() ?: continue
-            val textColor = values.substringAfter('|', "").substringBefore('|').toIntOrNull()
-            colorMap[id] = color to (textColor ?: 0)
-        }
-        MangaCover.dominantCoverColorMap = colorMap
+        MangaCover.dominantCoverColorMap = ConcurrentHashMap(
+            colors.mapNotNull {
+                val splits = it.split("|")
+                val id = splits.firstOrNull()?.toLongOrNull()
+                val color = splits.getOrNull(1)?.toIntOrNull()
+                val textColor = splits.getOrNull(2)?.toIntOrNull()
+                if (id != null && color != null) {
+                    id to (color to (textColor ?: 0))
+                } else {
+                    null
+                }
+            }.toMap(),
+        )
     }
-    // KMK <--
 
     /**
      * [setRatioAndColors] generate cover's color & ratio by reading cover's bitmap from [CoverCache].

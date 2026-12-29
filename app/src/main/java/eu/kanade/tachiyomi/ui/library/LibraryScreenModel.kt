@@ -799,11 +799,7 @@ class LibraryScreenModel(
             libraryManga.map { manga ->
                 // Display mode based on user preference: take it from global library setting or category
                 // KMK -->
-                val source = if (preferences.languageBadge || preferences.sourceBadge) {
-                    sourceManager.getOrStub(manga.manga.source)
-                } else {
-                    null
-                }
+                val source = sourceManager.getOrStub(manga.manga.source)
                 // KMK <--
                 LibraryItem(
                     libraryManga = manga,
@@ -831,10 +827,14 @@ class LibraryScreenModel(
                     } else {
                         false
                     },
+                    sourceLanguage = if (preferences.languageBadge) {
+                        sourceManager.getOrStub(manga.manga.source).lang
+                    } else {
+                        ""
+                    },
                     // KMK -->
-                    sourceLanguage = if (preferences.languageBadge) source?.lang.orEmpty() else "",
                     useLangIcon = preferences.useLangIcon,
-                    source = if (preferences.sourceBadge && source != null) {
+                    source = if (preferences.sourceBadge) {
                         DomainSource(
                             source.id,
                             source.lang,
