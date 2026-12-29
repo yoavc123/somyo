@@ -301,6 +301,9 @@
     <!-- KMK end -->
     <!-- KMK smart categories -->
     <string name="smart_categories">Smart categories</string>
+    <string name="smart_edit">Edit smart rules</string>
+    <string name="smart_help">One name per line, without spaces. Reference earlier rules with @. Use AND, OR, NOT and parentheses. Compare read, unread, total, bookmarks, source ID (source), status ID (status) or days since reading (idle, −1 if never read).\nActive = read &gt; 0 AND unread &gt;= 5\nNext = @Active AND NOT (idle &gt; 30 OR bookmarks = 0)</string>
+    <string name="smart_invalid">Check names, comparisons, references and parentheses. Maximum 64 rules.</string>
     <string name="smart_continue">Continue reading</string>
     <string name="smart_unstarted">Ready to start</string>
     <string name="smart_caught_up">Caught up</string>

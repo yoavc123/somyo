@@ -28,9 +28,6 @@ import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.download.DownloadCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
-// KMK -->
-import eu.kanade.tachiyomi.data.library.SmartCategory
-// KMK <--
 import eu.kanade.tachiyomi.data.track.TrackStatus
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.source.Source
@@ -268,7 +265,10 @@ class LibraryScreenModel(
                     ::Pair,
                 ),
                 // KMK <--
-            ) { (data, groupType, noActiveFilterOrSearch), (sort, showHiddenCategories, showEmptyCategoriesSearch), (filterCategory, includedCategories) ->
+                // KMK -->
+                libraryPreferences.smartRules.changes(),
+                // KMK <--
+            ) { (data, groupType, noActiveFilterOrSearch), (sort, showHiddenCategories, showEmptyCategoriesSearch), (filterCategory, includedCategories), rules ->
                 data.favorites
                     .applyGrouping(
                         data.categories,
@@ -279,6 +279,7 @@ class LibraryScreenModel(
                             groupType
                         },
                         showHiddenCategories,
+                        rules,
                         // KMK <--
                     )
                     .applySort(
@@ -558,15 +559,19 @@ class LibraryScreenModel(
         // KMK -->
         groupType: Int,
         showHiddenCategories: Boolean,
+        rules: String,
         // KMK <--
     ): Map<Category, List</* LibraryItem */ Long>> {
         // KMK -->
         when (groupType) {
             LibraryGroup.SMART -> {
-                return SmartCategory.entries.associateWith { rule ->
+                return eu.kanade.tachiyomi.data.library.SmartCategory.entries.associateWith { rule ->
                     filter { rule.matches(it.libraryManga) }.map { it.id }.distinct()
                 }.mapKeys { (rule, _) ->
                     Category(rule.id, preferences.context.stringResource(rule.label), rule.ordinal.toLong(), 0, false)
+                } + eu.kanade.tachiyomi.data.library.SmartRules.saved(rules).mapIndexed { index, rule ->
+                    Category(rule.id, rule.name, index.toLong() + eu.kanade.tachiyomi.data.library.SmartCategory.entries.size, 0, false) to
+                        filter { rule.matches(it.libraryManga) }.map { it.id }.distinct()
                 }
             }
 

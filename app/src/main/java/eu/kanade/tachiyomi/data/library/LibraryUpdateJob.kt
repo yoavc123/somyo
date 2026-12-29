@@ -299,11 +299,13 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             when (group) {
                 // KMK -->
                 LibraryGroup.SMART -> {
-                    val rule = SmartCategory.entries.find { it.id == groupExtra?.toLongOrNull() }
+                    val id = groupExtra?.toLongOrNull()
+                    val predicate = SmartCategory.entries.find { it.id == id }?.matches
+                        ?: SmartRules.saved(libraryPreferences.smartRules.get()).find { it.id == id }?.matches
                     when {
                         groupExtra == null -> libraryManga
-                        rule == null -> emptyList()
-                        else -> libraryManga.filter(rule.matches)
+                        predicate == null -> emptyList()
+                        else -> libraryManga.filter(predicate)
                     }
                 }
                 // KMK <--
