@@ -178,6 +178,20 @@ class LibraryUpdateNotifier(
      *
      * @param updates a list of manga with new updates.
      */
+    // KMK -->
+    fun showDigest(count: Int) {
+        context.notify(Notifications.ID_NEW_CHAPTERS, Notifications.CHANNEL_NEW_CHAPTERS) {
+            setContentTitle(context.stringResource(MR.strings.notification_new_chapters))
+            if (!securityPreferences.hideNotificationContent.get()) {
+                setContentText(context.stringResource(tachiyomi.i18n.kmk.KMR.strings.digest_total, count))
+            }
+            setSmallIcon(R.drawable.ic_somyo_notification)
+            setContentIntent(getNotificationIntent())
+            setAutoCancel(true)
+        }
+    }
+    // KMK <--
+
     fun showUpdateNotifications(updates: List<Pair<Manga, Array<Chapter>>>) {
         // Parent group notification
         context.notify(

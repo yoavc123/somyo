@@ -224,6 +224,23 @@ object SettingsLibraryScreen : SearchableSettings {
                     ),
                     title = stringResource(MR.strings.pref_library_update_smart_update),
                 ),
+                // KMK -->
+                Preference.PreferenceItem.ListPreference(
+                    preference = libraryPreferences.chapterDigest,
+                    entries = persistentMapOf(
+                        0 to stringResource(KMR.strings.digest_now),
+                        -1 to stringResource(KMR.strings.digest_day),
+                        -7 to stringResource(KMR.strings.digest_week),
+                        5 to stringResource(KMR.strings.digest_five),
+                        10 to stringResource(KMR.strings.digest_ten),
+                    ),
+                    title = stringResource(KMR.strings.digest_mode),
+                    onValueChanged = {
+                        eu.kanade.tachiyomi.data.library.ChapterDigest.change(context, it)
+                        true
+                    },
+                ),
+                // KMK <--
                 Preference.PreferenceItem.SwitchPreference(
                     preference = libraryPreferences.newShowUpdatesCount,
                     title = stringResource(MR.strings.pref_library_update_show_tab_badge),

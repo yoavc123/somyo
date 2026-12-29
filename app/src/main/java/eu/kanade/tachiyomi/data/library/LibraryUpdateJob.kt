@@ -530,7 +530,13 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
         notifier.cancelProgressNotification()
 
         if (newUpdates.isNotEmpty()) {
-            notifier.showUpdateNotifications(newUpdates)
+            // KMK -->
+            if (libraryPreferences.chapterDigest.get() == 0) {
+                notifier.showUpdateNotifications(newUpdates)
+            } else {
+                ChapterDigest.add(context, newUpdates.sumOf { it.second.size }, libraryPreferences.chapterDigest.get())
+            }
+            // KMK <--
             if (hasDownloads.load()) {
                 downloadManager.startDownloads()
             }
