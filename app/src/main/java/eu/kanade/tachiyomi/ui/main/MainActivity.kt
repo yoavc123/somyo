@@ -216,7 +216,7 @@ class MainActivity : BaseActivity() {
         }
 
         // KMK -->
-        ProfileRuntime.registry.completeStartup(ProfileRuntime.id)
+        val askOnLaunch = ProfileRuntime.registry.completeStartup(ProfileRuntime.id).askOnLaunch
         // KMK <--
 
         // Do not let the launcher create a new activity http://stackoverflow.com/questions/16283079
@@ -236,8 +236,7 @@ class MainActivity : BaseActivity() {
             // KMK -->
             var choosingReader by rememberSaveable {
                 mutableStateOf(
-                    intent.action == Intent.ACTION_MAIN &&
-                        eu.kanade.tachiyomi.profile.ProfileRuntime.registry.read().askOnLaunch,
+                    intent.action == Intent.ACTION_MAIN && askOnLaunch,
                 )
             }
             if (choosingReader) {
@@ -289,10 +288,12 @@ class MainActivity : BaseActivity() {
 
             // KMK -->
             // Moved above Navigator so CheckForUpdates can wait for the just-updated dialog
-            val previewLastVersion = Injekt.get<PreferenceStore>().getInt(
-                Preference.appStateKey("preview_last_version_code"),
-                0,
-            )
+            val previewLastVersion = remember {
+                Injekt.get<PreferenceStore>().getInt(
+                    Preference.appStateKey("preview_last_version_code"),
+                    0,
+                )
+            }
             val previewCurrentVersion = BuildConfig.COMMIT_COUNT.toInt()
             var isCheckingWhatsNew by remember { mutableStateOf(false) }
 
@@ -304,7 +305,11 @@ class MainActivity : BaseActivity() {
                         (isPreviewBuildType && previewCurrentVersion > previewLastVersion.get()),
                 )
             }
-            previewLastVersion.set(previewCurrentVersion)
+            LaunchedEffect(previewCurrentVersion) {
+                if (previewLastVersion.get() != previewCurrentVersion) {
+                    previewLastVersion.set(previewCurrentVersion)
+                }
+            }
             // KMK <--
 
             Navigator(
@@ -492,11 +497,12 @@ class MainActivity : BaseActivity() {
             // SY <--
         }
 
-        val startTime = System.currentTimeMillis()
+        // KMK -->
+        val deadline = android.os.SystemClock.uptimeMillis() + SPLASH_MAX_DURATION
         splashScreen?.setKeepOnScreenCondition {
-            val elapsed = System.currentTimeMillis() - startTime
-            elapsed <= SPLASH_MIN_DURATION || (!ready && elapsed <= SPLASH_MAX_DURATION)
+            !ready && android.os.SystemClock.uptimeMillis() < deadline
         }
+        // KMK <--
         setSplashScreenExitAnimation(splashScreen)
 
         if (isLaunch && libraryPreferences.autoClearChapterCache.get()) {
@@ -807,7 +813,6 @@ class MainActivity : BaseActivity() {
 }
 
 // Splash screen
-private const val SPLASH_MIN_DURATION = 500 // ms
 private const val SPLASH_MAX_DURATION = 5000 // ms
 private const val SPLASH_EXIT_ANIM_DURATION = 400L // ms
 
