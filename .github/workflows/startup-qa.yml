@@ -40,25 +40,9 @@ jobs:
           python3 -u tools/performance/startup.py control
       - name: Measure launch to committed library frame
         run: |
-          for variant in baseline optimized; do
-            if [ "$variant" = baseline ]; then
-              git restore --source=09bf261fc31149ee8a1325bc0261902876b546c4 -- app/src/main/java
-            else
-              git restore --source=HEAD -- app/src/main/java
-            fi
-            python3 tools/performance/startup.py instrument
-            echo "Running $variant"
-            ./gradlew :app:installDebug -Pprofile-transfer-acceptance --max-workers=2
-            path=$(adb shell pm path app.somyo.profilesAcceptance.dev | sed -n 's/^package://p' | head -1 | tr -d '\r')
-            adb pull "$path" "$RUNNER_TEMP/$variant.apk"
-            adb uninstall app.somyo.profilesAcceptance.dev
-          done
-          for variant in baseline optimized optimized baseline optimized baseline baseline optimized; do
-            echo "Running $variant"
-            adb install "$RUNNER_TEMP/$variant.apk"
-            adb shell pm grant app.somyo.profilesAcceptance.dev android.permission.POST_NOTIFICATIONS || true
-            python3 -u tools/performance/startup.py measure
-            adb uninstall app.somyo.profilesAcceptance.dev
-          done
+          python3 tools/performance/startup.py instrument
+          ./gradlew :app:installBenchmark --max-workers=2 -Dorg.gradle.jvmargs="-Xmx6g -XX:ActiveProcessorCount=3 -Dfile.encoding=UTF-8"
+          adb shell pm grant app.somyo.benchmark android.permission.POST_NOTIFICATIONS || true
+          python3 -u tools/performance/startup.py measure
       - if: failure()
         run: tail -40 emulator.log; adb logcat -d -b crash | tail -100
