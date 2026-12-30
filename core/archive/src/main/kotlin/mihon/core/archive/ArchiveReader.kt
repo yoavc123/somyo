@@ -31,6 +31,30 @@ class ArchiveReader(pfd: ParcelFileDescriptor) : Closeable {
         // SY <--
     ).use { block(generateSequence { it.getNextEntry() }) }
 
+    // KMK -->
+    /**
+     * Copy an ordered subset with one archive cursor. A false result tells the caller
+     * to use its normal per-name lookup, overwriting any partial output.
+     */
+    fun copyEntriesInOrder(names: List<String>, openOutput: (String) -> java.io.OutputStream): Boolean {
+        if (encrypted || names.size < 2 || names.toSet().size != names.size) return false
+
+        return try {
+            ArchiveInputStream(address, size, encrypted).use { input ->
+                for (name in names) {
+                    do {
+                        val entry = input.getNextEntry() ?: return false
+                    } while (entry.name != name)
+                    openOutput(name).use { output -> input.copyTo(output) }
+                }
+                true
+            }
+        } catch (_: ArchiveException) {
+            false
+        }
+    }
+    // KMK <--
+
     fun getInputStream(entryName: String): InputStream? {
         val archive = ArchiveInputStream(address, size, /* SY --> */ encrypted /* SY <-- */)
         try {

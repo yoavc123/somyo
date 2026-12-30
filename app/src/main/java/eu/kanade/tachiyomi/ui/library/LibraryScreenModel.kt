@@ -28,9 +28,6 @@ import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.download.DownloadCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
-// KMK -->
-import eu.kanade.tachiyomi.data.library.SmartCategory
-// KMK <--
 import eu.kanade.tachiyomi.data.track.TrackStatus
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.source.Source
@@ -77,8 +74,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -188,7 +187,9 @@ class LibraryScreenModel(
         screenModelScope.launchIO {
             combine(
                 combine(
-                    state.map { it.searchQuery }.distinctUntilChanged().debounce(SEARCH_DEBOUNCE_MILLIS),
+                    // KMK -->
+                    state.map { it.searchQuery }.libraryInput(),
+                    // KMK <--
                     getCategories.subscribe(),
                     getFavoritesFlow(),
                     ::Triple,
@@ -567,7 +568,7 @@ class LibraryScreenModel(
         // KMK -->
         when (groupType) {
             LibraryGroup.SMART -> {
-                return SmartCategory.entries.associateWith { rule ->
+                return eu.kanade.tachiyomi.data.library.SmartCategory.entries.associateWith { rule ->
                     filter { rule.matches(it.libraryManga) }.map { it.id }.distinct()
                 }.mapKeys { (rule, _) ->
                     Category(rule.id, preferences.context.stringResource(rule.label), rule.ordinal.toLong(), 0, false)
@@ -1897,3 +1898,17 @@ class LibraryScreenModel(
     }
     // KMK <--
 }
+
+// KMK -->
+// The initial unfiltered library has no user input to wait for.
+internal fun Flow<String?>.libraryInput(): Flow<String?> = flow {
+    var firstEmission = true
+    emitAll(
+        this@libraryInput.distinctUntilChanged().debounce { query ->
+            val initialLibrary = firstEmission && query == null
+            firstEmission = false
+            if (initialLibrary) 0L else SEARCH_DEBOUNCE_MILLIS
+        },
+    )
+}
+// KMK <--

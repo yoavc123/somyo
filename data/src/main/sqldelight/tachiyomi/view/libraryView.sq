@@ -43,7 +43,9 @@ LEFT JOIN (
 ) AS MC
 ON MC.manga_id = M._id
 WHERE M.source <> 6969
-UNION
+-- KMK -->
+UNION ALL
+-- KMK <--
 SELECT
     M.*,
     coalesce(C.total, 0) AS totalCount,
@@ -57,12 +59,6 @@ SELECT
     -- KMK <--
     coalesce(MC.categories, '0') AS categories
 FROM mangas M
-LEFT JOIN (
-    SELECT merged.manga_id,merged.merge_id
-    FROM merged
-    GROUP BY merged.merge_id
-) AS ME
-ON ME.merge_id = M._id
 LEFT JOIN(
     SELECT
         ME.merge_id,
@@ -76,18 +72,19 @@ LEFT JOIN(
         sum(CASE WHEN chapters.bookmark = 1 AND chapters.read = 1 THEN 1 ELSE 0 END) AS bookmarkReadCount,
         -- KMK <--
         excluded_scanlators.scanlator AS ex_scanlator
-    FROM chapters
+    -- KMK -->
+    FROM merged ME
+    JOIN chapters ON ME.manga_id = chapters.manga_id
+    -- KMK <--
     LEFT JOIN excluded_scanlators
     ON chapters.manga_id = excluded_scanlators.manga_id
     AND chapters.scanlator = excluded_scanlators.scanlator
     LEFT JOIN history
     ON chapters._id = history.chapter_id
-    LEFT JOIN merged ME
-    ON ME.manga_id = chapters.manga_id
     WHERE ex_scanlator IS NULL
     GROUP BY ME.merge_id
 ) AS C
-ON M._id = C.merge_id  -- ON ME.merge_id = C.merge_id
+ON M._id = C.merge_id
 LEFT JOIN (
     SELECT manga_id, group_concat(category_id) AS categories
     FROM mangas_categories
@@ -99,9 +96,15 @@ WHERE M.source = 6969;
 library:
 SELECT *
 FROM libraryView
-WHERE libraryView.favorite = 1;
+WHERE libraryView.favorite = 1
+-- KMK -->
+ORDER BY libraryView._id;
+-- KMK <--
 
 readMangaNonLibrary:
 SELECT *
 FROM libraryView
-WHERE libraryView.favorite = 0 AND libraryView.readCount != 0;
+WHERE libraryView.favorite = 0 AND libraryView.readCount != 0
+-- KMK -->
+ORDER BY libraryView._id;
+-- KMK <--
