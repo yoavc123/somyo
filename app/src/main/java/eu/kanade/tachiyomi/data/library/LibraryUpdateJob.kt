@@ -198,7 +198,17 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             withIOContext {
                 try {
                     when (target) {
-                        Target.CHAPTERS -> updateChapterList()
+                        // KMK -->
+                        Target.CHAPTERS -> {
+                            updateChapterList()
+                            try {
+                                SmartActions(context).run()
+                            } catch (e: Exception) {
+                                if (e is CancellationException) throw e
+                                logcat(LogPriority.ERROR, e)
+                            }
+                        }
+                        // KMK <--
                         // SY -->
                         Target.SYNC_FOLLOWS -> syncFollows()
                         Target.PUSH_FAVORITES -> pushFavorites()

@@ -6,7 +6,7 @@ import java.util.UUID
 
 internal typealias Match = (LibraryManga) -> Boolean
 
-internal class SmartRule(val name: String, val matches: Match) {
+internal class SmartRule(val name: String, val matches: Match, val actions: List<String>) {
     val id = UUID.nameUUIDFromBytes(name.toByteArray()).mostSignificantBits or Long.MIN_VALUE
 }
 
@@ -21,7 +21,22 @@ internal object SmartRules {
         for (line in text.lineSequence().filter { it.isNotBlank() }) {
             val name = line.substringBefore('=').trim()
             require(name.matches(Regex("""[\p{L}\d_-]{1,32}""")) && name !in rules && rules.size < 64)
-            val tokens = line.substringAfter('=', "").replace("(", " ( ").replace(")", " ) ")
+            val actions = if ("->" in line) {
+                line.substringAfter("->").split(',').map { it.trim() }.distinct().onEach { action ->
+                    require(
+                        when (action.substringBefore(' ')) {
+                            "notify" -> action == "notify"
+                            "category" -> action.substringAfter(' ', "").isNotBlank()
+                            "interval" -> action.substringAfter(' ').toIntOrNull() in 1..90
+                            "download" -> action.substringAfter(' ').toIntOrNull() in 1..10
+                            else -> false
+                        },
+                    )
+                }
+            } else {
+                emptyList()
+            }
+            val tokens = line.substringBefore("->").substringAfter('=', "").replace("(", " ( ").replace(")", " ) ")
                 .trim().split(Regex("""\s+"""))
             require(tokens.size in 1..128)
             var index = 0
@@ -90,7 +105,7 @@ internal object SmartRules {
             val predicate = expression(0)
             require(index == tokens.size && cost <= 256)
             costs[name] = cost
-            rules[name] = SmartRule(name, predicate)
+            rules[name] = SmartRule(name, predicate, actions)
         }
         return rules.values.toList()
     }
