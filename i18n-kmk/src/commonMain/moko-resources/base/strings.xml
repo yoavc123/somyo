@@ -184,6 +184,13 @@
     <!-- Browse settings -->
     <string name="pref_source_related_mangas">Suggestions</string>
     <string name="pref_source_related_mangas_summary">Show source-website's Suggestions while viewing entry</string>
+    <string name="digest_mode">New chapter alerts</string>
+    <string name="digest_now">Immediately</string>
+    <string name="digest_day">Daily digest</string>
+    <string name="digest_week">Weekly digest</string>
+    <string name="digest_five">Every 5 new chapters</string>
+    <string name="digest_ten">Every 10 new chapters</string>
+    <string name="digest_total">New chapters since your last alert: %1$d</string>
     <string name="related_mangas_website_suggestions">Website Suggestions</string>
     <string name="related_mangas_more">More like these...</string>
     <string name="saved_searches_add_feed">Saved Searches (Hold to add to Feed)</string>

@@ -171,6 +171,10 @@ class LibraryPreferences(
     val useLangIcon: Preference<Boolean> = preferenceStore.getBoolean("display_language_text", true)
     // KMK <--
 
+    // KMK -->
+    val chapterDigest = preferenceStore.getInt("somyo_chapter_digest", 0)
+    // KMK <--
+
     val newShowUpdatesCount: Preference<Boolean> = preferenceStore.getBoolean("library_show_updates_count", true)
     val newUpdatesCount: Preference<Int> = preferenceStore.getInt(
         Preference.appStateKey("library_unseen_updates_count"),
