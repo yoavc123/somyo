@@ -156,6 +156,14 @@ object SettingsLibraryScreen : SearchableSettings {
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_category_library_update),
             preferenceItems = persistentListOf(
+                // KMK -->
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = libraryPreferences.adaptiveUpdates,
+                    title = stringResource(KMR.strings.adaptive_updates),
+                    subtitle = stringResource(KMR.strings.adaptive_help),
+                    enabled = autoUpdateInterval > 0,
+                ),
+                // KMK <--
                 Preference.PreferenceItem.ListPreference(
                     preference = autoUpdateIntervalPref,
                     entries = persistentMapOf(

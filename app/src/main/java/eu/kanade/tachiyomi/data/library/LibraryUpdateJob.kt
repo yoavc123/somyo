@@ -138,6 +138,16 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
     private val chapterRepository: ChapterRepository = Injekt.get()
     // KMK <--
 
+    // KMK -->
+    private val adaptive by lazy {
+        if (tags.contains(WORK_NAME_AUTO) && libraryPreferences.adaptiveUpdates.get()) {
+            AdaptiveChecks(libraryPreferences.adaptiveFailures.get(), System.currentTimeMillis())
+        } else {
+            null
+        }
+    }
+    // KMK <--
+
     private var mangaToUpdate: List<LibraryManga> = mutableListOf()
 
     override suspend fun doWork(): Result {
@@ -396,6 +406,12 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                         false
                     }
 
+                    // KMK -->
+                    adaptive?.due(it) == false -> {
+                        skippedUpdates.add(it.manga to context.stringResource(tachiyomi.i18n.kmk.KMR.strings.adaptive_wait))
+                        false
+                    }
+                    // KMK <--
                     else -> true
                 }
             }
@@ -539,6 +555,15 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
 
         notifier.cancelProgressNotification()
 
+        // KMK -->
+        adaptive?.let { checks ->
+            val failed = failedUpdates.map { it.first.id }.toSet()
+            mangaToUpdate.groupBy { it.manga.source }.forEach { (source, items) ->
+                checks.record(source, items.any { it.id !in failed })
+            }
+            libraryPreferences.adaptiveFailures.set(checks.save())
+        }
+        // KMK <--
         if (newUpdates.isNotEmpty()) {
             notifier.showUpdateNotifications(newUpdates)
             if (hasDownloads.load()) {
