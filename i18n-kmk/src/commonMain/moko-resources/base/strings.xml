@@ -303,4 +303,11 @@
     <string name="reader_wait">Wait for the current restore, sync or library update to finish before switching profiles.</string>
     <string name="reader_failed">Could not save profile</string>
     <!-- KMK end -->
+    <!-- KMK smart categories -->
+    <string name="smart_categories">Smart categories</string>
+    <string name="smart_continue">Continue reading</string>
+    <string name="smart_unstarted">Ready to start</string>
+    <string name="smart_caught_up">Caught up</string>
+    <string name="smart_empty">No chapters</string>
+    <string name="smart_bookmarks">With bookmarks</string>
 </resources>

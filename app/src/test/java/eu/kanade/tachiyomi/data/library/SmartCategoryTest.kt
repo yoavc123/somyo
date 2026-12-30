@@ -1,0 +1,32 @@
+package eu.kanade.tachiyomi.data.library
+
+import io.kotest.matchers.shouldBe
+import org.junit.jupiter.api.Test
+import tachiyomi.domain.library.model.LibraryManga
+import tachiyomi.domain.manga.model.Manga
+
+// KMK -->
+class SmartCategoryTest {
+    private val empty = LibraryManga(Manga.create(), emptyList(), 0, 0, 0, 0, 0, 0, 0, 0)
+
+    private fun groups(item: LibraryManga) = SmartCategory.entries.filter { it.matches(item) }
+
+    @Test
+    fun `reading progress and new releases change membership`() {
+        groups(empty) shouldBe listOf(SmartCategory.EMPTY)
+        val title = empty.copy(totalChapters = 2)
+        groups(title) shouldBe listOf(SmartCategory.UNSTARTED)
+        groups(title.copy(readCount = 1)) shouldBe listOf(SmartCategory.CONTINUE)
+        val finished = title.copy(readCount = 2)
+        groups(finished) shouldBe listOf(SmartCategory.CAUGHT_UP)
+        groups(finished.copy(totalChapters = 3)) shouldBe listOf(SmartCategory.CONTINUE)
+    }
+
+    @Test
+    fun `bookmark membership overlaps progress without duplicating tabs`() {
+        val title = empty.copy(totalChapters = 2, readCount = 1, bookmarkCount = 1)
+        groups(title) shouldBe listOf(SmartCategory.CONTINUE, SmartCategory.BOOKMARKS)
+        SmartCategory.entries.map { it.id }.distinct().size shouldBe SmartCategory.entries.size
+    }
+}
+// KMK <--

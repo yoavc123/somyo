@@ -423,6 +423,9 @@ data class GroupMode(
 
 private fun groupTypeDrawableRes(type: Int): Int {
     return when (type) {
+        // KMK -->
+        LibraryGroup.SMART -> R.drawable.ic_start_reading_24dp
+        // KMK <--
         LibraryGroup.BY_STATUS -> R.drawable.ic_progress_clock_24dp
         LibraryGroup.BY_TRACK_STATUS -> R.drawable.ic_sync_24dp
         LibraryGroup.BY_SOURCE -> R.drawable.ic_browse_filled_24dp
@@ -441,6 +444,9 @@ private fun ColumnScope.GroupPage(
     val groups = remember(hasCategories, trackers) {
         buildList {
             add(LibraryGroup.BY_DEFAULT)
+            // KMK -->
+            add(LibraryGroup.SMART)
+            // KMK <--
             add(LibraryGroup.BY_SOURCE)
             add(LibraryGroup.BY_STATUS)
             if (trackers.isNotEmpty()) {
@@ -452,7 +458,9 @@ private fun ColumnScope.GroupPage(
         }.map {
             GroupMode(
                 it,
-                LibraryGroup.groupTypeStringRes(it),
+                // KMK -->
+                if (it == LibraryGroup.SMART) KMR.strings.smart_categories else LibraryGroup.groupTypeStringRes(it),
+                // KMK <--
                 groupTypeDrawableRes(it),
             )
         }.toImmutableList()
