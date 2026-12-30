@@ -652,6 +652,9 @@ private fun MangaScreenSmallImpl(
                         key = MangaScreenItem.ACTION_ROW,
                         contentType = MangaScreenItem.ACTION_ROW,
                     ) {
+                        // KMK -->
+                        if (state.manga.favorite) PersonalFieldEditor(state.manga)
+                        // KMK <--
                         MangaActionRow(
                             favorite = state.manga.favorite,
                             trackingCount = state.trackingCount,
@@ -1104,6 +1107,9 @@ private fun MangaScreenLargeImpl(
                             coverRatio = coverRatio,
                             // KMK <--
                         )
+                        // KMK -->
+                        if (state.manga.favorite) PersonalFieldEditor(state.manga)
+                        // KMK <--
                         MangaActionRow(
                             favorite = state.manga.favorite,
                             trackingCount = state.trackingCount,

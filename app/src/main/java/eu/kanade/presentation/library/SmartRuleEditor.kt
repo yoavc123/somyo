@@ -33,6 +33,7 @@ internal fun SmartRuleEditor(preference: Preference<String>) {
         text = {
             Column(androidx.compose.ui.Modifier.verticalScroll(rememberScrollState())) {
                 Text(stringResource(KMR.strings.smart_help))
+                Text(stringResource(KMR.strings.personal_rules))
                 OutlinedTextField(text, { text = it }, minLines = 4, maxLines = 10, isError = !valid)
                 if (!valid) Text(stringResource(KMR.strings.smart_invalid))
             }

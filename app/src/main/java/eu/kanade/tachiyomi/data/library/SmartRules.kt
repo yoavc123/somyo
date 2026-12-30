@@ -80,6 +80,10 @@ internal object SmartRules {
                     return rules.getValue(key).matches
                 }
                 cost++
+                if (atom.startsWith("field.", true)) {
+                    val matches = PersonalFields.predicate(atom)
+                    return { matches(it.manga.memo) }
+                }
                 val (field, op, value) = requireNotNull(comparison.matchEntire(atom.lowercase())).destructured
                 val target = value.toLong()
                 return { item ->

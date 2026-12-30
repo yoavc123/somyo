@@ -305,6 +305,11 @@
     <!-- KMK end -->
     <!-- KMK smart categories -->
     <string name="smart_categories">Smart categories</string>
+    <string name="personal_fields">Personal fields</string>
+    <string name="personal_help">One key=value per line. Use letters, numbers, underscores or hyphens for keys. Example: priority=4. Remove a line to delete a field.</string>
+    <string name="personal_invalid">Check for duplicate keys or missing values. Maximum 32 fields, 32 characters per key and 128 per value.</string>
+    <string name="personal_error">Could not save fields. Reopen and try again.</string>
+    <string name="personal_rules">Use field.priority &gt;= 4 or field.translation = excellent. Text comparisons ignore case. Missing fields never match.</string>
     <string name="smart_edit">Edit smart rules</string>
     <string name="smart_help">One name per line, without spaces. Reference earlier rules with @. Use AND, OR, NOT and parentheses. Compare read, unread, total, bookmarks, source ID (source), status ID (status) or days since reading (idle, −1 if never read).\nActive = read &gt; 0 AND unread &gt;= 5\nNext = @Active AND NOT (idle &gt; 30 OR bookmarks = 0)\nOptional actions after each library refresh, once on entering a rule across the library (25 operations per refresh). Example suffix for notifications, the next 3 unread chapters, an existing visible category and a 7-day update interval:\n -&gt; notify, download 3, category Favorites, interval 7\nDownloads 1–10, days 1–90. Removing a rule leaves prior changes in place.</string>
     <string name="smart_notices">New matches: %1$d</string>
