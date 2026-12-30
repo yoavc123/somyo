@@ -254,6 +254,10 @@
     <!-- Discord RPC Customization -->
     <string name="pref_category_discord_customization">Discord Customization</string>
     <string name="pref_discord_custom_message">Custom Message</string>
+    <string name="local_picks">Recommended from your library</string>
+    <string name="pick_empty">Read or bookmark chapters to find similar unstarted titles. Only visible titles with chapters are considered.</string>
+    <string name="pick_reason">Matches your reading · %1$s</string>
+    <string name="pick_loading">Ranking titles…</string>
     <string name="pref_discord_custom_message_summary">Custom message that will be displayed on Discord</string>
     <string name="pref_discord_show_progress">Show Progress</string>
     <string name="pref_discord_show_progress_summary">Display the current reading chapter</string>
