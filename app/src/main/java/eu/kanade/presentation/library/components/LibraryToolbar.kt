@@ -38,6 +38,9 @@ fun LibraryToolbar(
     onClickInvertSelection: () -> Unit,
     onClickFilter: () -> Unit,
     onClickRefresh: () -> Unit,
+    // KMK -->
+    onHome: () -> Unit,
+    // KMK <--
     onClickGlobalUpdate: () -> Unit,
     // KMK -->
     onLocalPicks: () -> Unit,
@@ -66,6 +69,9 @@ fun LibraryToolbar(
         onSearchQueryChange = onSearchQueryChange,
         onClickFilter = onClickFilter,
         onClickRefresh = onClickRefresh,
+        // KMK -->
+        onHome = onHome,
+        // KMK <--
         onClickGlobalUpdate = onClickGlobalUpdate,
         // KMK -->
         onLocalPicks = onLocalPicks,
@@ -89,6 +95,9 @@ private fun LibraryRegularToolbar(
     onSearchQueryChange: (String?) -> Unit,
     onClickFilter: () -> Unit,
     onClickRefresh: () -> Unit,
+    // KMK -->
+    onHome: () -> Unit,
+    // KMK <--
     onClickGlobalUpdate: () -> Unit,
     // KMK -->
     onLocalPicks: () -> Unit,
@@ -137,6 +146,12 @@ private fun LibraryRegularToolbar(
                         iconTint = filterTint,
                         onClick = onClickFilter,
                     ),
+                    // KMK -->
+                    AppBar.OverflowAction(
+                        title = stringResource(tachiyomi.i18n.kmk.KMR.strings.home_open),
+                        onClick = onHome,
+                    ),
+                    // KMK <--
                     AppBar.OverflowAction(
                         title = stringResource(MR.strings.action_update_library),
                         onClick = onClickGlobalUpdate,

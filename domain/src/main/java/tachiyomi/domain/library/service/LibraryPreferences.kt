@@ -35,6 +35,11 @@ class LibraryPreferences(
 
     val randomSortSeed: Preference<Int> = preferenceStore.getInt("library_random_sort_seed", 0)
 
+    // KMK -->
+    val homeLayout = preferenceStore.getString("somyo_home_layout", "continue,recent,rules,stats,shortcuts")
+    val homeStart = preferenceStore.getBoolean("somyo_home_start", false)
+    // KMK <--
+
     val portraitColumns: Preference<Int> = preferenceStore.getInt("pref_library_columns_portrait_key", 0)
 
     val landscapeColumns: Preference<Int> = preferenceStore.getInt("pref_library_columns_landscape_key", 0)
