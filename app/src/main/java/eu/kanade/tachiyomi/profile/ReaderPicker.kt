@@ -93,7 +93,7 @@ fun ProfileButton(expanded: Boolean = false) {
     if (expanded) {
         Surface(
             onClick = { visible = true },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 16.dp),
             shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.secondaryContainer,
         ) {
