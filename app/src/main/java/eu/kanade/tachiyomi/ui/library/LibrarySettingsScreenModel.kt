@@ -28,7 +28,14 @@ class LibrarySettingsScreenModel(
     private val setDisplayMode: SetDisplayMode = Injekt.get(),
     private val setSortModeForCategory: SetSortModeForCategory = Injekt.get(),
     trackerManager: TrackerManager = Injekt.get(),
+    // KMK -->
+    sourcePreferences: eu.kanade.domain.source.service.SourcePreferences = Injekt.get(),
+    // KMK <--
 ) : ScreenModel {
+
+    // KMK -->
+    val nsfwEnabled = sourcePreferences.showNsfwSource
+    // KMK <--
 
     val trackersFlow = trackerManager.loggedInTrackersFlow()
         .stateIn(

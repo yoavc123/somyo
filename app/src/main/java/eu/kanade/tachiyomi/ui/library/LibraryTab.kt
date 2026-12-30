@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.library
 
+// KMK -->
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.graphics.res.animatedVectorResource
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
@@ -84,12 +85,11 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.EmptyScreenAction
 import tachiyomi.presentation.core.screens.LoadingScreen
-// KMK -->
 import tachiyomi.presentation.core.util.collectAsState
-// KMK <--
 import tachiyomi.source.local.isLocal
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+// KMK <--
 
 data object LibraryTab : Tab {
     private fun readResolve(): Any = LibraryTab

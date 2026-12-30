@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.extension
 
+// KMK -->
 import android.content.Context
 import android.graphics.drawable.Drawable
 import android.widget.Toast
@@ -33,9 +34,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-// KMK -->
 import kotlinx.coroutines.flow.combine
-// KMK <--
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -52,6 +51,7 @@ import tachiyomi.i18n.kmk.KMR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.util.Locale
+// KMK <--
 
 /**
  * The manager of extensions installed as another apk which extend the available sources. It handles
