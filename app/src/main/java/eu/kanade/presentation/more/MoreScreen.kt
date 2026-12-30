@@ -183,6 +183,9 @@ fun MoreScreen(
                     onPreferenceClick = onClickCategories,
                 )
             }
+            // KMK -->
+            item { ConfigurationPackages() }
+            // KMK <--
             item {
                 TextPreferenceWidget(
                     title = stringResource(MR.strings.label_stats),
