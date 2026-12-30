@@ -206,6 +206,164 @@ class ProfileAcceptanceTest {
         }
     }
 
+    @Test
+    fun qaMultiTitleTransferAndReader() = runBlocking {
+        assumeTrue(
+            ".profilesAcceptance." in app.packageName &&
+                InstrumentationRegistry.getArguments().getString("profileTransfer") == "true" &&
+                ProfileRuntime.isOriginal && registry.read().profiles.size == 1,
+        )
+        Migrator.await()
+        Injekt.get<BasePreferences>().shownOnboardingFlow.set(true)
+        check(ExtensionLoader.installPrivateExtensionFile(app, fixtureApk))
+        withTimeout(15_000) {
+            while (Injekt.get<SourceManager>().get(source.id) == null) delay(25)
+        }
+        val root = File(app.getExternalFilesDir(null), "matrix-transfer").apply { mkdirs() }
+        Injekt.get<tachiyomi.domain.storage.service.StoragePreferences>().baseStorageDirectory.set(root.toUri().toString())
+        withTimeout(5_000) {
+            while (downloads?.uri?.toString()?.contains("matrix-transfer") != true) delay(25)
+        }
+        val backup = Backup(
+            (1..3).map { n ->
+                BackupManga(
+                    source = source.id,
+                    url = "/matrix-$n",
+                    title = "Matrix fixture $n",
+                    chapters = listOf(BackupChapter(url = "/matrix-chapter", name = "Chapter 1", bookmark = true)),
+                )
+            },
+        )
+        val file = File(app.cacheDir, "matrix-transfer.tachibk")
+        file.writeBytes(Injekt.get<ProtoBuf>().encodeToByteArray(Backup.serializer(), backup))
+        BackupRestorer(app, BackupNotifier(app), isSync = false).restore(file.toUri(), RestoreOptions())
+        val db = Injekt.get<Database>()
+        val mangas = (1..3).map { db.mangasQueries.getMangaByUrlAndSource("/matrix-$it", source.id).executeAsOne() }
+        val provider = Injekt.get<eu.kanade.tachiyomi.data.download.DownloadProvider>()
+        val extension = checkNotNull(Injekt.get<SourceManager>().get(source.id))
+        val manga = mangas.first()
+        val chapter = db.chaptersQueries.getChapterByUrlAndMangaId("/matrix-chapter", manga._id).executeAsOne()
+        val mangaDir = provider.getMangaDir(manga.title, extension).getOrThrow()
+        val chapterDir = checkNotNull(mangaDir.createDirectory(provider.getChapterDirName("Chapter 1", null, "/matrix-chapter")))
+        repeat(3) { n ->
+            val bitmap = android.graphics.Bitmap.createBitmap(400, 600, android.graphics.Bitmap.Config.ARGB_8888)
+            bitmap.eraseColor(listOf(android.graphics.Color.RED, android.graphics.Color.GREEN, android.graphics.Color.BLUE)[n])
+            val page = checkNotNull(chapterDir.createFile("00${n + 1}.png"))
+            page.openOutputStream().use { assertTrue(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)) }
+            bitmap.recycle()
+        }
+        reader.showNavigationOverlayNewUser.set(false)
+        reader.showNavigationOverlayOnStart.set(false)
+        val monitor = instrumentation.addMonitor(eu.kanade.tachiyomi.ui.reader.ReaderActivity::class.java.name, null, false)
+        try {
+            app.startActivity(
+                eu.kanade.tachiyomi.ui.reader.ReaderActivity.newIntent(app, manga._id, chapter._id)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+            val activity = checkNotNull(instrumentation.waitForMonitorWithTimeout(monitor, 15_000))
+            // Verify the actual page pixels, not just a launched Activity or screenshot of the tutorial.
+            suspend fun capturePage(color: Int, name: String) {
+                var lastMatch = 0
+                try {
+                    withTimeout(15_000) {
+                        while (true) {
+                            assertFalse(activity.isFinishing)
+                            // Verify a substantial area of actual rendered pixels; old Android's
+                            // UiAutomation screenshot can place the physical viewport in a larger canvas.
+                            val screenshot = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
+                            var matches = 0
+                            repeat(32) { y ->
+                                repeat(32) { x ->
+                                    val pixel = screenshot.getPixel(
+                                        (2 * x + 1) * screenshot.width / 64,
+                                        (2 * y + 1) * screenshot.height / 64,
+                                    )
+                                    val expected = when (color) {
+                                        android.graphics.Color.RED -> android.graphics.Color.red(pixel) > 200 &&
+                                            android.graphics.Color.green(pixel) < 50 && android.graphics.Color.blue(pixel) < 50
+                                        android.graphics.Color.GREEN -> android.graphics.Color.green(pixel) > 200 &&
+                                            android.graphics.Color.red(pixel) < 50 && android.graphics.Color.blue(pixel) < 50
+                                        else -> false
+                                    }
+                                    if (expected) matches++
+                                }
+                            }
+                            lastMatch = matches
+                            // Five percent of the capture must contain the distinctive fixture color,
+                            // not just an isolated pixel or a successfully opened Activity.
+                            if (matches >= 52) {
+                                println("Reader pixel evidence $name: $matches of 1024 samples")
+                                File(app.filesDir, name).outputStream().use {
+                                    assertTrue(screenshot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
+                                }
+                                screenshot.recycle()
+                                break
+                            }
+                            screenshot.recycle()
+                            delay(200)
+                        }
+                    }
+                } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+                    // Save the live failure frame before the instrumentation runner closes the Activity.
+                    println("Reader pixel timeout $name: $lastMatch of 1024 samples")
+                    instrumentation.uiAutomation.takeScreenshot()?.let { screenshot ->
+                        File(app.filesDir, "last-$name").outputStream().use {
+                            screenshot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+                        }
+                        screenshot.recycle()
+                    }
+                    throw e
+                }
+            }
+            capturePage(android.graphics.Color.RED, "qa-reader.png")
+            // Use the laid-out logical view for the real tap, not screenshot coordinates;
+            // a quarter-width tap hits the left navigation zone within a letterboxed page.
+            var tapX = 0
+            var tapY = 0
+            instrumentation.runOnMainSync {
+                val view = activity.window.decorView
+                tapX = view.width / 4
+                tapY = view.height / 2
+            }
+            check(tapX > 0 && tapY > 0)
+            println("Reader page turn tap: $tapX,$tapY")
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(
+                instrumentation.uiAutomation.executeShellCommand("input tap $tapX $tapY"),
+            ).use { it.readBytes() }
+            capturePage(android.graphics.Color.GREEN, "qa-reader-page-turn.png")
+            instrumentation.runOnMainSync { activity.finish() }
+            delay(1_000)
+        } finally {
+            instrumentation.removeMonitor(monitor)
+        }
+
+        val target = registry.create("Matrix destination")
+        val targetPrefs = app.baseContext.getSharedPreferences(
+            ProfileRuntime.preferencePrefix(target.id) + app.packageName + "_preferences",
+            0,
+        )
+        targetPrefs.edit().putString(tachiyomi.core.common.preference.Preference.appStateKey("storage_dir"), root.toUri().toString()).commit()
+        val first = ProfileTitleTransfer.prepare(app, listOf(manga._id), target.id, "")
+        assertEquals(1, ProfileTitleTransfer.execute(app, first, emptyMap()).moved)
+        db.mangasQueries.setTransferLibraryMembership(true, manga._id)
+        val plan = ProfileTitleTransfer.prepare(app, mangas.map { it._id } + manga._id, target.id, "")
+        assertEquals(3, plan.titles.size)
+        assertEquals(1, plan.titles.count { it.duplicate })
+        val result = ProfileTitleTransfer.execute(app, plan, mapOf(manga._id to DuplicateTransferChoice.Skip))
+        assertEquals(2, result.moved)
+        assertEquals(1, result.skipped)
+        assertTrue(result.failures.isEmpty())
+        assertTrue(db.mangasQueries.getMangaById(manga._id).executeAsOne().favorite)
+        assertTrue(mangas.drop(1).all { !db.mangasQueries.getMangaById(it._id).executeAsOne().favorite })
+        ProfileTransferTarget(app, target.id).use { destination ->
+            assertEquals(3, destination.database.mangasQueries.getFavorites().executeAsList().size)
+            mangas.forEach { sourceManga ->
+                val copied = destination.database.mangasQueries.getMangaByUrlAndSource(sourceManga.url, source.id).executeAsOne()
+                assertTrue(destination.database.chaptersQueries.getChapterByUrlAndMangaId("/matrix-chapter", copied._id).executeAsOne().bookmark)
+            }
+        }
+    }
+
     // The host runs these phases in separate app processes on a disposable installation.
     @Test
     fun isolatedProfileData() = runBlocking {
@@ -373,8 +531,10 @@ class ProfileAcceptanceTest {
             val options = ActivityOptions.makeBasic()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 options.pendingIntentBackgroundActivityStartMode = ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+                notification.send(options.toBundle())
+            } else {
+                notification.send()
             }
-            notification.send(options.toBundle())
         }
     }
 
