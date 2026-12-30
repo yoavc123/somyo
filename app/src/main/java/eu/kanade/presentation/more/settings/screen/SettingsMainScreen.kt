@@ -41,6 +41,9 @@ import cafe.adriel.voyager.navigator.currentOrThrow
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
+// KMK -->
+import eu.kanade.presentation.more.settings.PreferenceItem
+// KMK <--
 import eu.kanade.presentation.more.settings.screen.about.AboutScreen
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.presentation.util.LocalBackPress
@@ -118,7 +121,10 @@ object SettingsMainScreen : Screen() {
                     items.indexOfFirst { it.screen::class == navigator.items.first()::class }
                         .also {
                             LaunchedEffect(Unit) {
-                                state.animateScrollToItem(it)
+                                // KMK -->
+                                // The profile switch precedes the navigation rows.
+                                state.animateScrollToItem(if (it > 0) it + 1 else 0)
+                                // KMK <--
                                 if (it > 0) {
                                     // Lift scroll
                                     topBarState.contentOffset = topBarState.heightOffsetLimit
@@ -133,6 +139,11 @@ object SettingsMainScreen : Screen() {
                     state = state,
                     contentPadding = contentPadding,
                 ) {
+                    // KMK -->
+                    item(key = "profile-nsfw") {
+                        PreferenceItem(item = SettingsBrowseScreen.profileNsfwSwitch(), highlightKey = null)
+                    }
+                    // KMK <--
                     itemsIndexed(
                         items = items,
                         key = { _, item -> "settings-main-${item.hashCode()}" },

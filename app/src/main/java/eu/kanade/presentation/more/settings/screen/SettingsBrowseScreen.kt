@@ -42,7 +42,6 @@ object SettingsBrowseScreen : SearchableSettings {
 
     @Composable
     override fun getPreferences(): List<Preference> {
-        val context = LocalContext.current
         val navigator = LocalNavigator.currentOrThrow
 
         val sourcePreferences = remember { Injekt.get<SourcePreferences>() }
@@ -59,6 +58,15 @@ object SettingsBrowseScreen : SearchableSettings {
         val relatedMangasInOverflow by uiPreferences.expandRelatedMangas.collectAsState()
         // KMK <--
         return listOf(
+            // KMK -->
+            Preference.PreferenceGroup(
+                title = stringResource(MR.strings.pref_category_nsfw_content),
+                preferenceItems = persistentListOf(
+                    profileNsfwSwitch(),
+                    Preference.PreferenceItem.InfoPreference(stringResource(MR.strings.parental_controls_info)),
+                ),
+            ),
+            // KMK <--
             // SY -->
             Preference.PreferenceGroup(
                 title = stringResource(MR.strings.label_sources),
@@ -153,28 +161,28 @@ object SettingsBrowseScreen : SearchableSettings {
                     ),
                 ),
             ),
-            Preference.PreferenceGroup(
-                title = stringResource(MR.strings.pref_category_nsfw_content),
-                preferenceItems = persistentListOf(
-                    Preference.PreferenceItem.SwitchPreference(
-                        preference = sourcePreferences.showNsfwSource,
-                        // KMK -->
-                        title = stringResource(KMR.strings.profile_nsfw_features),
-                        subtitle = stringResource(KMR.strings.profile_nsfw_summary),
-                        onValueChanged = { enabled ->
-                            val authenticated = (context as FragmentActivity).authenticate(
-                                title = context.stringResource(KMR.strings.profile_nsfw_features),
-                            )
-                            if (authenticated && enabled) {
-                                Injekt.get<ExhPreferences>().isHentaiEnabled.set(true)
-                            }
-                            authenticated
-                        },
-                        // KMK <--
-                    ),
-                    Preference.PreferenceItem.InfoPreference(stringResource(MR.strings.parental_controls_info)),
-                ),
-            ),
         )
     }
+
+    // KMK -->
+    @Composable
+    internal fun profileNsfwSwitch(): Preference.PreferenceItem.SwitchPreference {
+        val context = LocalContext.current
+        val sourcePreferences = remember { Injekt.get<SourcePreferences>() }
+        return Preference.PreferenceItem.SwitchPreference(
+            preference = sourcePreferences.showNsfwSource,
+            title = stringResource(KMR.strings.profile_nsfw_features),
+            subtitle = stringResource(KMR.strings.profile_nsfw_summary),
+            onValueChanged = { enabled ->
+                val authenticated = (context as FragmentActivity).authenticate(
+                    title = context.stringResource(KMR.strings.profile_nsfw_features),
+                )
+                if (authenticated && enabled) {
+                    Injekt.get<ExhPreferences>().isHentaiEnabled.set(true)
+                }
+                authenticated
+            },
+        )
+    }
+    // KMK <--
 }
