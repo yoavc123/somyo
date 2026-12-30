@@ -336,6 +336,12 @@
     <string name="reader_ask_on">Choose a reader when the app opens</string>
     <string name="reader_ask_off">Open the last used profile</string>
     <string name="reader_who">Who’s reading?</string>
+    <string name="catch_up">Catch-up mode</string>
+    <string name="catch_up_intro">After 14 days away, review up to three previously read pages before continuing.</string>
+    <string name="catch_up_resume">Resume reading</string>
+    <string name="catch_up_missing">Preview unavailable. Your reading position is unchanged by the preview.</string>
+    <string name="catch_up_show">Review pages</string>
+    <string name="catch_up_next">Next page</string>
     <string name="reader_restart">Switching profiles restarts the app. Each reader has a separate library and reading history.</string>
     <string name="reader_active">Current</string>
     <string name="reader_wait">Wait for the current restore, sync or library update to finish before switching profiles.</string>

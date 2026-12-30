@@ -332,6 +332,10 @@ class ReaderActivity : BaseActivity() {
             val context = LocalContext.current
             // KMK <--
             val state by viewModel.state.collectAsState()
+            // KMK -->
+            val recap by viewModel.catchUp.collectAsState()
+            recap?.let { CatchUpDialog(it) { viewModel.catchUp.value = null } }
+            // KMK <--
             val showPageNumber by readerPreferences.showPageNumber.collectAsState()
             val settingsScreenModel = remember {
                 ReaderSettingsScreenModel(

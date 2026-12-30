@@ -17,6 +17,9 @@ class ReaderPreferences(
 ) {
 
     // region General
+    // KMK -->
+    val catchUp = preferenceStore.getBoolean("somyo_catch_up", false)
+    // KMK <--
 
     // SY -->
     val pageTransitionsPager: Preference<Boolean> = preferenceStore.getBoolean("pref_enable_transitions_pager_key", true)
