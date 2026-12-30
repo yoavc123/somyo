@@ -467,7 +467,7 @@ private fun ColumnScope.GroupPage(
     }
 
     // KMK -->
-    SmartRuleEditor(screenModel.libraryPreferences.smartRules)
+    SmartRuleEditor(screenModel.libraryPreferences)
     // KMK <--
     groups.fastForEach {
         IconItem(

@@ -29,7 +29,7 @@ internal class PredictiveCache(
     private fun eligible() = prefs.predictiveCache.get() && context.isConnectedToWifi() &&
         !context.connectivityManager.isActiveNetworkMetered
 
-    suspend fun replenish() {
+    suspend fun replenish(eligibleTitle: suspend (LibraryManga) -> Boolean) {
         if (!eligible() || downloads.queueState.value.isNotEmpty()) return
         val scan = StorageBudget().scan()
         val reservations = Reservations(scan.plan)
@@ -43,6 +43,7 @@ internal class PredictiveCache(
             .sortedByDescending { it.lastRead }
             .take(12).toList()
             .mapNotNull { title ->
+                if (!eligibleTitle(title)) return@mapNotNull null
                 val recent = history.await(title.id).filter { (it.readAt?.time ?: 0L) in cutoff..now }
                 val last = recent.maxByOrNull { it.readAt!!.time } ?: return@mapNotNull null
                 val upcoming = next.await(title.id, last.chapterId, onlyUnread = true).take(depth)

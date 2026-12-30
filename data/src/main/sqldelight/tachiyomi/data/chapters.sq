@@ -175,3 +175,15 @@ UPDATE chapters
 SET read = :read, bookmark = :bookmark, last_page_read = :lastPageRead
 WHERE _id = :chapterId;
 -- KMK <--
+
+-- KMK -->
+smartProgress:
+SELECT c.manga_id, c._id, c.chapter_number, c.source_order, c.read, c.last_page_read,
+       e.manga_id, h.last_read, c.name
+FROM chapters c JOIN mangas m ON m._id = c.manga_id
+LEFT JOIN libraryUpdateError e ON e.manga_id = c.manga_id
+LEFT JOIN history h ON h.chapter_id = c._id
+LEFT JOIN excluded_scanlators x ON x.manga_id = c.manga_id AND x.scanlator = c.scanlator
+WHERE m.favorite = 1 AND x.scanlator IS NULL AND (:series IS NULL OR c.manga_id = :series)
+ORDER BY c.manga_id, c.source_order DESC, c._id;
+-- KMK <--

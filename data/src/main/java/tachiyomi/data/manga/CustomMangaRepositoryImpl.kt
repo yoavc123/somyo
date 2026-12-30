@@ -54,6 +54,9 @@ class CustomMangaRepositoryImpl(context: Context) : CustomMangaRepository {
 
     private fun saveCustomInfo() {
         val jsonElements = customMangaMap.values.map { it.toJson() }
+        // KMK -->
+        if (jsonElements.isEmpty()) editJson.delete()
+        // KMK <--
         if (jsonElements.isNotEmpty()) {
             editJson.delete()
             editJson.writeText(Json.encodeToString(MangaList(jsonElements)))

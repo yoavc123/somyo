@@ -210,7 +210,12 @@ class UpdateMangaFromRemote(
                 status = remoteManga.status.toLong(),
                 updateStrategy = remoteManga.update_strategy,
                 initialized = true,
-                memo = remoteManga.memo,
+                // KMK -->
+                memo = kotlinx.serialization.json.JsonObject(
+                    remoteManga.memo.filterKeys { !it.startsWith("somyo.") } +
+                        mangaRepository.getMangaById(localManga.id).memo.filterKeys { it.startsWith("somyo.") },
+                ),
+                // KMK <--
             ),
         )
         if (success && title != null) {

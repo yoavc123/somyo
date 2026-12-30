@@ -371,8 +371,24 @@
     <string name="personal_error">Could not save fields. Reopen and try again.</string>
     <string name="personal_rules">Use field.priority &gt;= 4 or field.translation = excellent. Text comparisons ignore case. Missing fields never match.</string>
     <string name="smart_edit">Edit smart rules</string>
-    <string name="smart_help">One name per line, without spaces. Reference earlier rules with @. Use AND, OR, NOT and parentheses. Compare read, unread, total, bookmarks, source ID (source), status ID (status) or days since reading (idle, −1 if never read).\nActive = read &gt; 0 AND unread &gt;= 5\nNext = @Active AND NOT (idle &gt; 30 OR bookmarks = 0)\nOptional actions after each library refresh, once on entering a rule across the library (25 operations per refresh). Example suffix for notifications, the next 3 unread chapters, an existing visible category and a 7-day update interval:\n -&gt; notify, download 3, category Favorites, interval 7\nDownloads 1–10, days 1–90. Removing a rule leaves prior changes in place.</string>
-    <string name="smart_notices">New matches: %1$d</string>
+    <string name="smart_help">One view per line. Use AND, OR, NOT, parentheses and @EarlierName. Compare ahead with N or a number. Use started, dropped, stale, unknown, library, furthest, read, unread, total, bookmarks, source, status (corrected), rawstatus, idle, release or refresh (days). Completed is 2.\nUpdates = started AND NOT dropped AND ahead &gt;= 1 AND ahead &lt;= 5</string>
+    <string name="smart_drop">Mark dropped</string>
+    <string name="smart_resume">Resume reading</string>
+    <string name="smart_resume_question">Return this series to active reading?</string>
+    <string name="smart_keep">Keep dropped</string>
+    <string name="smart_threshold">Caught-up threshold (N)</string>
+    <string name="smart_templates">Add missing starter views</string>
+    <string name="smart_map">Map a manual category to a template. Tap the category to cycle templates. Its name becomes an editable view with the selected conditions. Original membership stays unchanged.</string>
+    <string name="smart_preview">Preview matches and actions</string>
+    <string name="smart_preview_count">%1$s · %2$d matches</string>
+    <string name="smart_mapping_count">%1$s · %2$d retained, %3$d added, %4$d outside view</string>
+    <string name="smart_unknown_count">%1$d unknown or stale chapter counts</string>
+    <string name="smart_policy_help">Automation runs independently. First matching line per action wins. Prefix with # to disable. Use always for a fallback. Otherwise existing settings apply and cleanup stays off. Refresh applies to scheduled jobs. Downloads and notices run on new releases.\nrefresh deny = dropped\ndownload 5 = started AND ahead &gt; 0\nnotify allow = always\ncleanup 3 7 2048 = started\nCleanup keeps the latest 3 downloads, removes read downloads older than 7 days below 2048 MiB free. Set storage to 0 to ignore free space. Use deny for any action. Preview shows winning rules, not scheduled releases.</string>
+    <string name="smart_cleanup_enable">Enable automatic deletion of eligible read downloads after library updates</string>
+    <string name="smart_cleanup_preview">%1$d downloads eligible for removal now</string>
+    <string name="smart_legacy">Legacy inline actions are paused. Copy desired conditions into Automation before saving. Inline suffixes will be removed.</string>
+    <string name="smart_preview_error">Preview unavailable. No changes applied.</string>
+    <string name="smart_busy">Checking library…</string>
     <string name="smart_invalid">Check names, comparisons, references and parentheses. Maximum 64 rules.</string>
     <string name="smart_continue">Continue reading</string>
     <string name="smart_unstarted">Ready to start</string>

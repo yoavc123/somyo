@@ -148,6 +148,18 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
     }
     // KMK <--
 
+    // KMK -->
+    private val policies by lazy {
+        try {
+            Policies(libraryPreferences.smartPolicies.get())
+        } catch (e: IllegalArgumentException) {
+            logcat(LogPriority.ERROR, e)
+            Policies("")
+        }
+    }
+    private val actions by lazy { SmartActions() }
+    // KMK <--
+
     private var mangaToUpdate: List<LibraryManga> = mutableListOf()
 
     override suspend fun doWork(): Result {
@@ -156,13 +168,17 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                 val preferences = Injekt.get<LibraryPreferences>()
                 val restrictions = preferences.autoUpdateDeviceRestrictions.get()
                 if ((DEVICE_ONLY_ON_WIFI in restrictions) && !context.isConnectedToWifi()) {
-                    return Result.retry()
+                    // KMK -->
+                    return if (runAttemptCount < 3) Result.retry() else Result.failure()
+                    // KMK <--
                 }
             }
 
             // Find a running manual worker. If exists, try again later
             if (context.workManager.isRunning(WORK_NAME_MANUAL)) {
-                return Result.retry()
+                // KMK -->
+                return if (runAttemptCount < 3) Result.retry() else Result.failure()
+                // KMK <--
             }
         }
 
@@ -212,7 +228,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                         Target.CHAPTERS -> {
                             updateChapterList()
                             try {
-                                SmartActions(context).run()
+                                actions.cleanup(libraryPreferences.smartPolicies.get(), libraryPreferences.smartThreshold.get(), preview = false)
                             } catch (e: Exception) {
                                 if (e is CancellationException) throw e
                                 logcat(LogPriority.ERROR, e)
@@ -272,6 +288,16 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
      */
     private suspend fun addMangaToQueue(categoryId: Long, group: Int, groupExtra: String?) {
         val libraryManga = getLibraryManga.await()
+        // KMK -->
+        val scheduled = tags.contains(WORK_NAME_AUTO)
+        val progress = if (group == LibraryGroup.SMART || (scheduled && policies.has("refresh"))) {
+            ReadingFacts().rows().groupBy { it.series }.mapValues { Progress.from(it.value) }
+        } else {
+            emptyMap()
+        }
+        val snapshot = SmartSnapshot(SmartRules.categories(libraryPreferences.smartRules.get()), libraryPreferences.smartThreshold.get(), progress)
+        fun decision(item: LibraryManga) = if (scheduled) policies.winner("refresh", snapshot.facts(item))?.allowed else null
+        // KMK <--
         // SY -->
         val groupLibraryUpdateType = libraryPreferences.groupLibraryUpdateType.get()
         // SY <--
@@ -320,12 +346,11 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                 // KMK -->
                 LibraryGroup.SMART -> {
                     val id = groupExtra?.toLongOrNull()
-                    val predicate = SmartCategory.entries.find { it.id == id }?.matches
-                        ?: SmartRules.saved(libraryPreferences.smartRules.get()).find { it.id == id }?.matches
+                    val predicate = snapshot.rules.find { it.id == id }
                     when {
                         groupExtra == null -> libraryManga
                         predicate == null -> emptyList()
-                        else -> libraryManga.filter(predicate)
+                        else -> libraryManga.filter { predicate.matches(snapshot.facts(it)) }
                     }
                 }
                 // KMK <--
@@ -369,7 +394,14 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
         val skippedUpdates = mutableListOf<Pair<Manga, String?>>()
         val (_, fetchWindowUpperBound) = fetchInterval.getWindow(ZonedDateTime.now())
 
-        mangaToUpdate = listToUpdate
+        // KMK -->
+        val requested = if (scheduled && policies.has("refresh")) {
+            libraryManga.filter { decision(it) == true } + listToUpdate.filter { decision(it) == null }
+        } else {
+            listToUpdate
+        }
+        mangaToUpdate = requested
+            // KMK <--
             // SY -->
             .distinctBy { it.manga.id }
             // SY <--
@@ -383,6 +415,9 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                         false
                     }
 
+                    // KMK -->
+                    decision(it) == true -> true
+                    // KMK <--
                     MANGA_NON_COMPLETED in restrictions && it.manga.status.toInt() == SManga.COMPLETED -> {
                         skippedUpdates.add(it.manga to context.stringResource(MR.strings.skipped_reason_completed))
                         false
@@ -517,13 +552,6 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                                             .sortedByDescending { it.sourceOrder }
 
                                         if (newChapters.isNotEmpty()) {
-                                            val chaptersToDownload = filterChaptersForDownload.await(manga, newChapters)
-
-                                            if (chaptersToDownload.isNotEmpty()) {
-                                                downloadChapters(manga, chaptersToDownload)
-                                                hasDownloads.store(true)
-                                            }
-
                                             libraryPreferences.newUpdatesCount.getAndSet { it + newChapters.size }
 
                                             // Convert to the manga that contains new chapters
@@ -564,18 +592,47 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             libraryPreferences.adaptiveFailures.set(checks.save())
         }
         // KMK <--
-        if (newUpdates.isNotEmpty()) {
-            // KMK -->
-            if (libraryPreferences.chapterDigest.get() == 0) {
-                notifier.showUpdateNotifications(newUpdates)
-            } else {
-                ChapterDigest.add(context, newUpdates.sumOf { it.second.size }, libraryPreferences.chapterDigest.get())
+        // KMK -->
+        // Only the sync delta can produce a release notification. Read fresh facts after sync.
+        val custom = policies.has("download") || policies.has("notify")
+        val refreshed = if (custom && newUpdates.isNotEmpty()) getLibraryManga.await().associateBy { it.id } else emptyMap()
+        val rows = if (refreshed.isEmpty()) emptyMap() else ReadingFacts().rows().groupBy { it.series }
+        val notices = mutableListOf<Pair<Manga, Array<Chapter>>>()
+        for ((old, delta) in newUpdates) {
+            val item = refreshed[old.id]
+            if (custom && item == null) continue
+            val manga = item?.manga ?: old
+            val facts = item?.let { Facts(it, Progress.from(rows[it.id].orEmpty()), libraryPreferences.smartThreshold.get()) }
+            val releases = delta.distinctBy { it.url }
+            if (facts == null || policies.winner("notify", facts)?.allowed != false) {
+                notices.add(manga to releases.toTypedArray())
             }
-            // KMK <--
-            if (hasDownloads.load()) {
-                downloadManager.startDownloads()
+            try {
+                val download = facts?.let { policies.winner("download", it) }
+                val pending = if (download != null) {
+                    actions.download(facts, download)
+                } else {
+                    filterChaptersForDownload.await(manga, releases)
+                }
+                if (pending.isNotEmpty()) {
+                    downloadChapters(manga, pending)
+                    hasDownloads.store(true)
+                }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                logcat(LogPriority.ERROR, e)
+                failedUpdates.add(manga to e.message)
             }
         }
+        if (notices.isNotEmpty()) {
+            if (libraryPreferences.chapterDigest.get() == 0) {
+                notifier.showUpdateNotifications(notices)
+            } else {
+                ChapterDigest.add(context, notices.sumOf { it.second.size }, libraryPreferences.chapterDigest.get())
+            }
+        }
+        if (hasDownloads.load()) downloadManager.startDownloads()
+        // KMK <--
 
         if (failedUpdates.isNotEmpty()) {
             notifier.showUpdateErrorNotification(
@@ -584,7 +641,14 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
         }
         // KMK -->
         try {
-            eu.kanade.tachiyomi.data.download.PredictiveCache(context).replenish()
+            eu.kanade.tachiyomi.data.download.PredictiveCache(context).replenish { title ->
+                if (!policies.has("download")) {
+                    true
+                } else {
+                    val facts = Facts(title, Progress.from(ReadingFacts().rows(title.id)), libraryPreferences.smartThreshold.get())
+                    policies.winner("download", facts) == null
+                }
+            }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             logcat(LogPriority.ERROR, e)

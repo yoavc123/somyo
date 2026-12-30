@@ -490,6 +490,22 @@ class ReaderActivity : BaseActivity() {
                     )
                 }
 
+                // KMK -->
+                ReaderViewModel.Dialog.ResumeDropped -> AlertDialog(
+                    onDismissRequest = { viewModel.respondToResume(false) },
+                    title = { Text(stringResource(tachiyomi.i18n.kmk.KMR.strings.smart_resume_question)) },
+                    confirmButton = {
+                        TextButton(onClick = { viewModel.respondToResume(true) }) {
+                            Text(stringResource(tachiyomi.i18n.kmk.KMR.strings.smart_resume))
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { viewModel.respondToResume(false) }) {
+                            Text(stringResource(tachiyomi.i18n.kmk.KMR.strings.smart_keep))
+                        }
+                    },
+                )
+                // KMK <--
                 ReaderViewModel.Dialog.AutoScrollHelp -> AlertDialog(
                     onDismissRequest = onDismissRequest,
                     confirmButton = {

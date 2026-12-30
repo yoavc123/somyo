@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -19,8 +20,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import eu.kanade.tachiyomi.data.library.SmartCategory
-import eu.kanade.tachiyomi.data.library.SmartRules
+import eu.kanade.tachiyomi.data.library.ReadingFacts
+import eu.kanade.tachiyomi.data.library.dropped
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.i18n.MR
@@ -55,8 +56,8 @@ internal fun LibraryHome(
     val visible = remember(state) {
         state.displayedCategories.flatMap { state.getItemsForCategory(it) }.distinctBy { it.id }.map { it.libraryManga }
     }
-    val rules = preferences.smartRules.get()
-    val custom = remember(rules) { SmartRules.saved(rules) }
+    val snapshot by remember(preferences) { ReadingFacts().observe(preferences) }.collectAsState(initial = null)
+    val facts = remember(visible, snapshot) { snapshot?.let { s -> visible.map(s::facts) }.orEmpty() }
     LazyColumn(modifier.padding(horizontal = 16.dp)) {
         item {
             TextButton(onClick = close) { Text(stringResource(KMR.strings.home_back)) }
@@ -96,7 +97,7 @@ internal fun LibraryHome(
                 }
                 when (section) {
                     "continue" -> item {
-                        HomeTitles(remember(visible) { visible.filter { SmartCategory.CONTINUE.matches(it) }.sortedByDescending { it.lastRead }.take(6) }, open)
+                        HomeTitles(remember(facts) { facts.filter { it.started && !it.item.manga.dropped && (it.ahead ?: 0L) > 0 }.map { it.item }.sortedByDescending { it.lastRead }.take(6) }, open)
                     }
                     "recent" -> item {
                         HomeTitles(remember(visible) { visible.filter { it.latestUpload > 0 }.sortedByDescending { it.latestUpload }.take(6) }, open)
@@ -105,9 +106,8 @@ internal fun LibraryHome(
                         Text(stringResource(KMR.strings.home_numbers, visible.size, visible.sumOf { it.readCount }, visible.sumOf { it.unreadCount }))
                     }
                     "rules" -> {
-                        item { HomeTitles(remember(visible) { visible.filter { SmartCategory.UNSTARTED.matches(it) }.take(4) }, open, stringResource(KMR.strings.smart_unstarted)) }
-                        items(custom) { rule ->
-                            HomeTitles(remember(visible, rule) { visible.asSequence().filter(rule.matches).take(4).toList() }, open, rule.name)
+                        items(snapshot?.rules.orEmpty()) { rule ->
+                            HomeTitles(remember(facts, rule) { facts.asSequence().filter { rule.matches(it) }.take(4).map { it.item }.toList() }, open, rule.name)
                         }
                     }
                     "shortcuts" -> item {

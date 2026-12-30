@@ -735,6 +735,9 @@ class MangaScreenModel(
                     status.takeUnless { it == state.manga.ogStatus },
                 ),
             )
+            // KMK -->
+            eu.kanade.tachiyomi.data.library.ReadingFacts.publicationRevision.value++
+            // KMK <--
             manga = manga.copy(lastUpdate = manga.lastUpdate + 1)
         }
 

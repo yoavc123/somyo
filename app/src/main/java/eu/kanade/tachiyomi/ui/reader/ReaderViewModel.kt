@@ -23,6 +23,9 @@ import eu.kanade.tachiyomi.data.database.models.toDomainChapter
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.DownloadProvider
 import eu.kanade.tachiyomi.data.download.model.Download
+import eu.kanade.tachiyomi.data.library.SmartActions
+import eu.kanade.tachiyomi.data.library.promptPending
+import eu.kanade.tachiyomi.data.library.setDrop
 import eu.kanade.tachiyomi.data.saver.Image
 import eu.kanade.tachiyomi.data.saver.ImageSaver
 import eu.kanade.tachiyomi.data.saver.Location
@@ -389,7 +392,20 @@ class ReaderViewModel @JvmOverloads constructor(
         // SY <--
     }
 
+    // KMK -->
+    private var resumeAsked = false
+
+    fun respondToResume(resume: Boolean) {
+        closeDialog()
+        val id = manga?.id ?: return
+        viewModelScope.launchNonCancellable { setDrop(id, dropped = !resume, declined = !resume) }
+    }
+    // KMK <--
+
     override fun onCleared() {
+        // KMK -->
+        SmartActions.readers.remove(this)
+        // KMK <--
         val currentChapters = state.value.viewerChapters
         if (currentChapters != null) {
             currentChapters.unref()
@@ -547,6 +563,9 @@ class ReaderViewModel @JvmOverloads constructor(
         page: Int? = null,
         // SY <--
     ): ViewerChapters {
+        // KMK -->
+        SmartActions.readers.add(this)
+        // KMK <--
         loader.loadChapter(chapter /* SY --> */, page/* SY <-- */)
 
         val chapterPos = chapterList.indexOf(chapter)
@@ -834,6 +853,9 @@ class ReaderViewModel @JvmOverloads constructor(
         chapterPageIndex = pageIndex
 
         if (!incognitoMode && page.status !is Page.State.Error) {
+            // KMK -->
+            val advanced = pageIndex > readerChapter.chapter.last_page_read
+            // KMK <--
             readerChapter.chapter.last_page_read = pageIndex
 
             if (readerChapter.pages?.lastIndex == pageIndex ||
@@ -859,6 +881,15 @@ class ReaderViewModel @JvmOverloads constructor(
                 ),
             )
 
+            // KMK -->
+            if (advanced && !resumeAsked && manga?.promptPending == true && state.value.dialog == null) {
+                val saved = Injekt.get<tachiyomi.domain.chapter.interactor.GetChapter>().await(readerChapter.chapter.id!!)
+                if (saved != null && (saved.lastPageRead > 0 || saved.read)) {
+                    resumeAsked = true
+                    mutableState.update { it.copy(dialog = Dialog.ResumeDropped) }
+                }
+            }
+            // KMK <--
             // SY -->
             // Check if syncing is enabled for chapter open:
             if (isSyncEnabled && syncTriggerOpt.syncOnChapterOpen && readerChapter.chapter.last_page_read == 0) {
@@ -1524,6 +1555,9 @@ class ReaderViewModel @JvmOverloads constructor(
     }
 
     sealed interface Dialog {
+        // KMK -->
+        data object ResumeDropped : Dialog
+        // KMK <--
         data object Loading : Dialog
         data object Settings : Dialog
         data object ReadingModeSelect : Dialog

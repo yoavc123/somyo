@@ -28,6 +28,8 @@ import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.download.DownloadCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
+import eu.kanade.tachiyomi.data.library.ReadingFacts
+import eu.kanade.tachiyomi.data.library.SmartSnapshot
 import eu.kanade.tachiyomi.data.track.TrackStatus
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.source.Source
@@ -274,7 +276,9 @@ class LibraryScreenModel(
                 ),
                 // KMK <--
                 // KMK -->
-                libraryPreferences.smartRules.changes(),
+                state.map { it.groupType == LibraryGroup.SMART }.distinctUntilChanged().flatMapLatest {
+                    if (it) ReadingFacts().observe(libraryPreferences) else flowOf(null)
+                },
                 // KMK <--
             ) { (data, groupType, noActiveFilterOrSearch), (sort, showHiddenCategories, showEmptyCategoriesSearch), (filterCategory, includedCategories), rules ->
                 data.favorites
@@ -567,20 +571,18 @@ class LibraryScreenModel(
         // KMK -->
         groupType: Int,
         showHiddenCategories: Boolean,
-        rules: String,
+        rules: SmartSnapshot?,
         // KMK <--
     ): Map<Category, List</* LibraryItem */ Long>> {
         // KMK -->
         when (groupType) {
             LibraryGroup.SMART -> {
-                return eu.kanade.tachiyomi.data.library.SmartCategory.entries.associateWith { rule ->
-                    filter { rule.matches(it.libraryManga) }.map { it.id }.distinct()
-                }.mapKeys { (rule, _) ->
-                    Category(rule.id, preferences.context.stringResource(rule.label), rule.ordinal.toLong(), 0, false)
-                } + eu.kanade.tachiyomi.data.library.SmartRules.saved(rules).mapIndexed { index, rule ->
-                    Category(rule.id, rule.name, index.toLong() + eu.kanade.tachiyomi.data.library.SmartCategory.entries.size, 0, false) to
-                        filter { rule.matches(it.libraryManga) }.map { it.id }.distinct()
-                }
+                val snapshot = rules ?: return emptyMap()
+                val facts = distinctBy { it.id }.map { snapshot.facts(it.libraryManga) }
+                return snapshot.rules.mapIndexed { index, rule ->
+                    Category(rule.id, rule.name, index.toLong(), 0, false) to
+                        facts.filter { rule.matches(it) }.map { it.item.id }
+                }.toMap()
             }
 
             LibraryGroup.BY_DEFAULT -> {

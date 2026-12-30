@@ -1,112 +1,172 @@
 package eu.kanade.tachiyomi.data.library
 
 // KMK -->
-import android.content.Context
-import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
-import eu.kanade.domain.manga.interactor.UpdateManga
-import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.data.download.DownloadCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
-import eu.kanade.tachiyomi.data.notification.Notifications
+import eu.kanade.tachiyomi.data.download.MIB
+import eu.kanade.tachiyomi.data.download.StorageBudget
+import eu.kanade.tachiyomi.util.storage.DiskUtil
 import exh.source.LIBRARY_UPDATE_EXCLUDED_SOURCES
 import exh.source.MERGED_SOURCE_ID
-import kotlinx.coroutines.CancellationException
-import logcat.LogPriority
-import tachiyomi.core.common.i18n.stringResource
-import tachiyomi.core.common.util.system.logcat
-import tachiyomi.domain.category.interactor.GetCategories
-import tachiyomi.domain.category.interactor.SetMangaCategories
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import tachiyomi.domain.chapter.interactor.GetChapter
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
+import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.library.service.LibraryPreferences
-import tachiyomi.domain.manga.interactor.GetLibraryManga
-import tachiyomi.i18n.kmk.KMR
+import tachiyomi.domain.manga.interactor.GetManga
+import tachiyomi.source.local.isLocal
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import java.util.concurrent.ConcurrentHashMap
+
+internal data class Policy(
+    val family: String,
+    val allowed: Boolean,
+    val condition: SmartRule,
+    val line: Int,
+    val limit: Int = 0,
+    val days: Int = 0,
+    val freeMiB: Int = 0,
+) {
+    fun protects(read: Boolean, bookmarked: Boolean, queued: Boolean, active: Boolean, local: Boolean) =
+        !read || bookmarked || queued || active || local
+
+    fun eligible(rank: Int, readAt: Long?, free: Long, now: Long): Boolean =
+        allowed && rank >= limit && readAt != null && readAt > 0 && now - readAt > days * 86_400_000L &&
+            (freeMiB == 0 || free in 0 until freeMiB * MIB)
+}
+
+internal class Policies(text: String) {
+    init {
+        require(text.length <= 8192 && text.lines().size <= 64)
+    }
+
+    val entries = text.lines().mapIndexedNotNull { index, raw ->
+        val line = raw.trim()
+        if (line.isEmpty() || line.startsWith("#")) return@mapIndexedNotNull null
+        require('=' in line && '@' !in line && "->" !in line)
+        val args = line.substringBefore('=').trim().split(Regex("""\s+"""))
+        val family = args.first()
+        require(family in listOf("refresh", "download", "notify", "cleanup"))
+        val values = args.drop(1)
+        val allow = values != listOf("deny")
+        val predicate = SmartRules.parse("test = " + line.substringAfter('=')).single()
+        if (!allow) return@mapIndexedNotNull Policy(family, false, predicate, index + 1)
+        when (family) {
+            "download" -> require(values.single().toInt() in 1..100)
+            "cleanup" -> require(
+                values.size == 3 && values[0].toInt() in 0..10000 &&
+                    values[1].toInt() in 0..36500 && values[2].toInt() in 0..10000000,
+            )
+            else -> require(values == listOf("allow"))
+        }
+        Policy(
+            family,
+            true,
+            predicate,
+            index + 1,
+            values.first().toIntOrNull() ?: 0,
+            values.getOrNull(1)?.toInt() ?: 0,
+            values.getOrNull(2)?.toInt() ?: 0,
+        )
+    }
+
+    fun has(family: String) = entries.any { it.family == family }
+    fun winner(family: String, facts: Facts) = entries.firstOrNull { it.family == family && it.condition.matches(facts) }
+}
 
 internal class SmartActions(
-    private val context: Context,
-    private val preferences: LibraryPreferences = Injekt.get(),
+    private val prefs: LibraryPreferences = Injekt.get(),
     private val downloads: DownloadManager = Injekt.get(),
-    private val chapters: GetChaptersByMangaId = Injekt.get(),
-    private val categories: GetCategories = Injekt.get(),
-    private val assign: SetMangaCategories = Injekt.get(),
-    private val update: UpdateManga = Injekt.get(),
-    private val library: GetLibraryManga = Injekt.get(),
+    private val data: ReadingFacts = ReadingFacts(),
 ) {
-    suspend fun run() {
-        val rules = SmartRules.saved(preferences.smartRules.get()).filter { it.actions.isNotEmpty() }
-        if (rules.isEmpty()) {
-            preferences.smartMatches.delete()
-            return
+    companion object {
+        // Protect the entire reader session including adjacent and merged chapters.
+        val readers = ConcurrentHashMap.newKeySet<Any>()
+    }
+
+    suspend fun download(facts: Facts, policy: Policy): List<Chapter> {
+        val manga = facts.item.manga
+        if (!policy.allowed || facts.ahead == null || manga.isLocal() || manga.source == MERGED_SOURCE_ID ||
+            manga.source in LIBRARY_UPDATE_EXCLUDED_SOURCES
+        ) {
+            return emptyList()
         }
-        val previous = preferences.smartMatches.get()
-        val current = mutableSetOf<String>()
-        val targets = categories.await().filterNot { it.isSystemCategory || it.hidden }
-        var remaining = 25
-        val notices = mutableSetOf<Long>()
-        for (item in library.await().distinctBy { it.id }) {
-            val manga = item.manga
-            val actions = rules.filter { it.matches(item) }.flatMap { rule ->
-                rule.actions.map { action -> "${rule.id}:${item.id}:$action" to action }
-            }
-            for ((key, action) in actions) {
-                if (key in previous) {
-                    current.add(key)
+        val byId = Injekt.get<GetChaptersByMangaId>().await(manga.id, applyFilter = true).associateBy { it.id }
+        return facts.progress.ahead.orEmpty().take(policy.limit).mapNotNull { byId[it] }.filterNot {
+            it.read || downloads.getQueuedDownloadOrNull(it.id) != null ||
+                downloads.isChapterDownloaded(it.name, it.scanlator, it.url, manga.ogTitle, manga.source)
+        }
+    }
+
+    private fun freeSpace(file: com.hippo.unifile.UniFile): Long {
+        val uri = file.uri
+        if (uri.scheme == "file") return DiskUtil.getAvailableStorageSpace(file)
+        // A document URI path is not a filesystem path. Only use a known volume.
+        if (uri.authority != "com.android.externalstorage.documents") return -1L
+        val volume = runCatching { android.provider.DocumentsContract.getDocumentId(uri).substringBefore(':') }.getOrNull()
+        return if (volume == "primary") {
+            DiskUtil.getAvailableStorageSpace(android.os.Environment.getExternalStorageDirectory())
+        } else {
+            -1L
+        }
+    }
+
+    suspend fun cleanup(text: String, threshold: Int, preview: Boolean): Int {
+        val policies = Policies(text)
+        if ((!preview && !prefs.smartCleanup.get()) || !policies.has("cleanup") || readers.isNotEmpty()) return 0
+        val scan = StorageBudget().scan()
+        val bySeries = data.rows().groupBy { it.series }
+        val removable = scan.plan.items.filter { item ->
+            item.removable && item.scopes.none { scan.plan.limits[it] == -1L }
+        }.mapTo(hashSetOf()) { it.id }
+        val getChapter = Injekt.get<GetChapter>()
+        val getManga = Injekt.get<GetManga>()
+        var count = 0
+        for ((id, records) in scan.files.values.groupBy { it.item.id }) {
+            val item = records.first().item
+            val rows = bySeries[id] ?: continue
+            val facts = Facts(item, Progress.from(rows), threshold)
+            if (facts.ahead == null) continue
+            val rule = policies.winner("cleanup", facts) ?: continue
+            if (!rule.allowed) continue
+            val history = rows.associateBy { it.id }
+            for ((rank, record) in records.sortedBy { it.chapter.sourceOrder }.withIndex()) {
+                currentCoroutineContext().ensureActive()
+                val chapter = record.chapter
+                if (chapter.id !in removable || rule.protects(
+                        chapter.read,
+                        chapter.bookmark,
+                        downloads.getQueuedDownloadOrNull(chapter.id) != null,
+                        readers.isNotEmpty(),
+                        item.manga.isLocal(),
+                    )
+                ) {
                     continue
                 }
-                if (remaining <= 0) continue
-                try {
-                    when (action.substringBefore(' ')) {
-                        "notify" -> notices.add(item.id)
-                        "category" -> {
-                            val target = targets.singleOrNull { it.name == action.substringAfter(' ') } ?: continue
-                            val ids = categories.await(item.id).filterNot { it.isSystemCategory }.map { it.id }
-                            if (target.id !in ids) assign.await(item.id, ids + target.id)
-                        }
-                        "interval" -> {
-                            val interval = -action.substringAfter(' ').toInt()
-                            if (manga.fetchInterval != interval &&
-                                !update.awaitUpdateFetchInterval(manga.copy(fetchInterval = interval))
-                            ) {
-                                continue
-                            }
-                        }
-                        "download" -> {
-                            if (manga.source in LIBRARY_UPDATE_EXCLUDED_SOURCES || manga.source == MERGED_SOURCE_ID) continue
-                            val count = action.substringAfter(' ').toInt()
-                            if (count > remaining) continue
-                            val next = chapters.await(item.id, applyFilter = true)
-                                .filterNot { it.read }.sortedByDescending { it.sourceOrder }
-                                .take(count)
-                                .filterNot {
-                                    downloads.getQueuedDownloadOrNull(it.id) != null ||
-                                        downloads.isChapterDownloaded(it.name, it.scanlator, it.url, manga.ogTitle, manga.source)
-                                }
-                            if (next.isNotEmpty()) {
-                                downloads.downloadChapters(manga, next)
-                                remaining -= next.size - 1
-                            }
-                        }
+                val time = history[chapter.id]?.lastRead?.time
+                val free = if (rule.freeMiB > 0) freeSpace(record.file) else -1L
+                if (!rule.eligible(rank, time, free, System.currentTimeMillis())) continue
+                if (getChapter.await(chapter.id) != chapter) continue
+                if (!preview) {
+                    if (!prefs.smartCleanup.get() || prefs.smartPolicies.get() != text ||
+                        prefs.smartThreshold.get() != threshold
+                    ) {
+                        return count
                     }
-                    current.add(key)
-                    remaining--
-                } catch (e: Exception) {
-                    if (e is CancellationException) throw e
-                    logcat(LogPriority.ERROR, e)
+                    if (getManga.await(id) != item.manga || readers.isNotEmpty() ||
+                        downloads.getQueuedDownloadOrNull(chapter.id) != null
+                    ) {
+                        continue
+                    }
+                    if (!record.file.delete()) continue
+                    Injekt.get<DownloadCache>().removeChapter(chapter, item.manga)
                 }
+                count++
             }
         }
-        preferences.smartMatches.set(current)
-        val manager = NotificationManagerCompat.from(context)
-        if (notices.isNotEmpty() && manager.areNotificationsEnabled()) {
-            val notification = NotificationCompat.Builder(context, Notifications.CHANNEL_NEW_CHAPTERS)
-                .setSmallIcon(R.drawable.ic_somyo_notification)
-                .setContentTitle(context.stringResource(KMR.strings.smart_categories))
-                .setContentText(context.stringResource(KMR.strings.smart_notices, notices.size))
-                .setAutoCancel(true)
-                .build()
-            manager.notify("smart-actions", 1, notification)
-        }
+        return count
     }
 }
 // KMK <--

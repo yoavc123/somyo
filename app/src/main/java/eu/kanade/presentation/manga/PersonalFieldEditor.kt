@@ -15,6 +15,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import eu.kanade.domain.manga.interactor.UpdateManga
 import eu.kanade.tachiyomi.data.library.PersonalFields
+import eu.kanade.tachiyomi.data.library.dropped
+import eu.kanade.tachiyomi.data.library.setDrop
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -30,6 +32,17 @@ import uy.kohesive.injekt.api.get
 @Composable
 internal fun PersonalFieldEditor(manga: Manga) {
     var open by rememberSaveable(manga.id) { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    var changing by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf(false) }
+    TextButton(enabled = !changing, onClick = {
+        changing = true
+        scope.launch {
+            error = !setDrop(manga.id, !manga.dropped)
+            changing = false
+        }
+    }) { Text(stringResource(if (manga.dropped) KMR.strings.smart_resume else KMR.strings.smart_drop)) }
+    if (error) Text(stringResource(KMR.strings.personal_error))
     TextButton(onClick = { open = true }) { Text(stringResource(KMR.strings.personal_fields)) }
     if (!open) return
     val original = remember(manga.id) { manga.memo[PersonalFields.KEY] as? JsonObject }
@@ -39,7 +52,6 @@ internal fun PersonalFieldEditor(manga: Manga) {
     val parsed = remember(input) { runCatching { PersonalFields.parse(input) }.getOrNull() }
     var busy by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
     AlertDialog(
         onDismissRequest = { if (!busy) open = false },
         title = { Text(stringResource(KMR.strings.personal_fields)) },

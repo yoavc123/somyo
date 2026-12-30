@@ -4,14 +4,36 @@ package eu.kanade.tachiyomi.data.library
 import tachiyomi.domain.library.model.LibraryManga
 import java.util.UUID
 
-internal typealias Match = (LibraryManga) -> Boolean
+internal typealias Match = (Facts) -> Boolean?
 
-internal class SmartRule(val name: String, val matches: Match, val actions: List<String>) {
+internal class SmartRule(val name: String, val evaluate: Match, val actions: List<String>) {
+    fun matches(facts: Facts) = evaluate(facts) == true
+    fun matches(item: LibraryManga) = matches(Facts(item, Progress(false, null, false, null), 5))
     val id = UUID.nameUUIDFromBytes(name.toByteArray()).mostSignificantBits or Long.MIN_VALUE
 }
 
 internal object SmartRules {
-    private val comparison = Regex("""(read|unread|total|bookmarks|source|status|idle)\s*(>=|<=|!=|=|>|<)\s*(-?\d+)""")
+    val templates = """
+Reading = started AND NOT dropped AND ahead > N
+Plan to read = NOT started AND NOT dropped
+Dropped = dropped
+Finished = started AND NOT dropped AND status = 2 AND ahead = 0
+~Caught up = started AND NOT dropped AND ahead <= N AND NOT (status = 2 AND ahead = 0)
+    """.trimIndent()
+
+    fun mapped(text: String, mappings: Map<String, Int>): String {
+        val lines = text.lines().map { it.substringBefore("->").trim() }.toMutableList()
+        for ((name, index) in mappings) {
+            require(name.none { it == '\n' || it == '\r' || it == '=' })
+            val mapped = name + " =" + templates.lines()[index].substringAfter('=')
+            if (mapped !in lines) lines.add(mapped)
+        }
+        return lines.joinToString("\n").trim()
+    }
+
+    fun categories(text: String) = saved(text.ifBlank { templates })
+
+    private val comparison = Regex("""(read|unread|total|bookmarks|source|status|rawstatus|idle|ahead|furthest|release|refresh)\s*(>=|<=|!=|=|>|<)\s*(-?\d+(?:\.\d+)?|n)""")
 
     fun parse(text: String): List<SmartRule> {
         require(text.length <= 8192)
@@ -20,7 +42,7 @@ internal object SmartRules {
         val costs = mutableMapOf<String, Int>()
         for (line in text.lineSequence().filter { it.isNotBlank() }) {
             val name = line.substringBefore('=').trim()
-            require(name.matches(Regex("""[\p{L}\d_-]{1,32}""")) && name !in rules && rules.size < 64)
+            require(name.length in 1..64 && name.none { it in "=()@" } && name !in rules && rules.size < 64)
             val actions = if ("->" in line) {
                 line.substringAfter("->").split(',').map { it.trim() }.distinct().onEach { action ->
                     require(
@@ -55,16 +77,28 @@ internal object SmartRules {
                         val first = left
                         val right = expression(level + 1)
                         left = if (level == 0) {
-                            { first(it) || right(it) }
+                            {
+                                when (first(it)) {
+                                    true -> true
+                                    false -> right(it)
+                                    null -> right(it)?.takeIf { v -> v }
+                                }
+                            }
                         } else {
-                            { first(it) && right(it) }
+                            {
+                                when (first(it)) {
+                                    false -> false
+                                    true -> right(it)
+                                    null -> right(it)?.takeUnless { v -> v }
+                                }
+                            }
                         }
                     }
                     return left
                 }
                 if (take("not")) {
                     val inner = expression(level)
-                    return { !inner(it) }
+                    return { inner(it)?.not() }
                 }
                 if (take("(")) {
                     val inner = expression(0)
@@ -77,32 +111,49 @@ internal object SmartRules {
                 if (atom.startsWith("@")) {
                     val key = atom.drop(1)
                     cost += requireNotNull(costs[key])
-                    return rules.getValue(key).matches
+                    return rules.getValue(key).evaluate
                 }
                 cost++
                 if (atom.startsWith("field.", true)) {
                     val matches = PersonalFields.predicate(atom)
-                    return { matches(it.manga.memo) }
+                    return { matches(it.item.manga.memo) }
+                }
+                when (atom.lowercase()) {
+                    "started" -> return { it.started }
+                    "dropped" -> return { it.item.manga.dropped }
+                    "library" -> return { it.item.manga.favorite }
+                    "stale" -> return { it.progress.stale }
+                    "unknown" -> return { it.ahead == null }
+                    "always" -> return { true }
                 }
                 val (field, op, value) = requireNotNull(comparison.matchEntire(atom.lowercase())).destructured
-                val target = value.toLong()
-                return { item ->
+                require(value != "n" || field == "ahead")
+                val constant = if (value == "n") null else value.toBigDecimal()
+                return predicate@{ facts ->
+                    val item = facts.item
+                    val target = constant ?: facts.threshold.toBigDecimal()
                     val actual = when (field) {
                         "read" -> item.readCount
                         "unread" -> item.unreadCount
                         "total" -> item.totalChapters
                         "bookmarks" -> item.bookmarkCount
                         "source" -> item.manga.source
-                        "status" -> item.manga.status
+                        "status" -> facts.status
+                        "rawstatus" -> item.manga.ogStatus
+                        "ahead" -> facts.ahead ?: return@predicate null
+                        "furthest" -> facts.progress.furthest ?: return@predicate null
+                        "release" -> days(item.latestUpload) ?: return@predicate null
+                        "refresh" -> days(item.manga.lastUpdate) ?: return@predicate null
                         else -> if (item.lastRead <= 0) -1L else (System.currentTimeMillis() - item.lastRead) / 86_400_000
                     }
+                    val numeric = actual.toString().toBigDecimal()
                     when (op) {
-                        "=" -> actual == target
-                        "!=" -> actual != target
-                        ">" -> actual > target
-                        "<" -> actual < target
-                        ">=" -> actual >= target
-                        else -> actual <= target
+                        "=" -> numeric.compareTo(target) == 0
+                        "!=" -> numeric.compareTo(target) != 0
+                        ">" -> numeric > target
+                        "<" -> numeric < target
+                        ">=" -> numeric >= target
+                        else -> numeric <= target
                     }
                 }
             }
@@ -113,6 +164,8 @@ internal object SmartRules {
         }
         return rules.values.toList()
     }
+
+    private fun days(time: Long) = if (time > 0) (System.currentTimeMillis() - time) / 86_400_000 else null
 
     fun saved(text: String) = runCatching { parse(text) }.getOrDefault(emptyList())
 }
