@@ -13,8 +13,9 @@ class GetExtensionsByType(
 ) {
 
     fun subscribe(): Flow<Extensions> {
-        val showNsfwSources = preferences.showNsfwSource.get()
-
+        // KMK -->
+        // ExtensionManager applies the profile filter to all three flows, including untrusted packages.
+        // KMK <--
         return combine(
             preferences.enabledLanguages.changes(),
             extensionManager.installedExtensionsFlow,
@@ -22,7 +23,6 @@ class GetExtensionsByType(
             extensionManager.availableExtensionsFlow,
         ) { enabledLanguages, _installed, _untrusted, _available ->
             val (updates, installed) = _installed
-                .filter { (showNsfwSources || !it.isNsfw) }
                 .sortedWith(
                     compareBy<Extension.Installed> {
                         !it.isObsolete /* SY --> */ && !it.isRedundant /* SY <-- */
@@ -46,8 +46,7 @@ class GetExtensionsByType(
                             it.signatureHash == extension.signatureHash &&
                                 // KMK <--
                                 it.pkgName == extension.pkgName
-                        } &&
-                        (showNsfwSources || !extension.isNsfw)
+                        }
                 }
                 .flatMap { ext ->
                     ext.sources.filter { it.lang in enabledLanguages }

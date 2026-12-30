@@ -50,10 +50,6 @@ internal object ExtensionLoader {
     private val getExtensionStores: GetExtensionStores by injectLazy()
     // KMK <--
 
-    private val loadNsfwSource by lazy {
-        preferences.showNsfwSource.get()
-    }
-
     private const val EXTENSION_FEATURE = "tachiyomi.extension"
     private const val METADATA_SOURCE_CLASS = "tachiyomi.extension.class"
     private const val METADATA_SOURCE_FACTORY = "tachiyomi.extension.factory"
@@ -322,6 +318,15 @@ internal object ExtensionLoader {
             return LoadResult.Error
         }
 
+        // KMK -->
+        val isNsfw = appInfo.metaData.getInt(METADATA_CONTENT_WARNING) > 0 ||
+            appInfo.metaData.getInt(METADATA_NSFW) == 1
+        if (!preferences.showNsfwSource.get() && isNsfw) {
+            logcat(LogPriority.WARN) { "NSFW extension $pkgName not allowed" }
+            return LoadResult.Error
+        }
+        // KMK <--
+
         val signatures = getSignatures(pkgInfo)
         if (signatures.isNullOrEmpty()) {
             logcat(LogPriority.WARN) { "Package $pkgName isn't signed" }
@@ -335,6 +340,7 @@ internal object ExtensionLoader {
                 libVersion,
                 signatures.last(),
                 // KMK -->
+                isNsfw = isNsfw,
                 storeName = stores.firstOrNull { store ->
                     signatures.all { it == store.signingKey }
                 }?.label,
@@ -342,13 +348,6 @@ internal object ExtensionLoader {
             )
             logcat(LogPriority.WARN) { "Extension $pkgName isn't trusted" }
             return LoadResult.Untrusted(extension)
-        }
-
-        val isNsfw = appInfo.metaData.getInt(METADATA_CONTENT_WARNING) > 0 ||
-            appInfo.metaData.getInt(METADATA_NSFW) == 1
-        if (!loadNsfwSource && isNsfw) {
-            logcat(LogPriority.WARN) { "NSFW extension $pkgName not allowed" }
-            return LoadResult.Error
         }
 
         val classLoader = try {

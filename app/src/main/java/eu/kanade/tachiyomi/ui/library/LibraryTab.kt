@@ -84,6 +84,9 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.EmptyScreenAction
 import tachiyomi.presentation.core.screens.LoadingScreen
+// KMK -->
+import tachiyomi.presentation.core.util.collectAsState
+// KMK <--
 import tachiyomi.source.local.isLocal
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -117,6 +120,9 @@ data object LibraryTab : Tab {
         val screenModel = rememberScreenModel { LibraryScreenModel() }
         val settingsScreenModel = rememberScreenModel { LibrarySettingsScreenModel() }
         val state by screenModel.state.collectAsState()
+        // KMK -->
+        val nsfwEnabled by screenModel.nsfwEnabled.collectAsState()
+        // KMK <--
 
         val snackbarHostState = remember { SnackbarHostState() }
         // KMK -->
@@ -283,7 +289,9 @@ data object LibraryTab : Tab {
                     },
                     // KMK <--
                     // SY -->
-                    onClickCleanTitles = screenModel::cleanTitles.takeIf { state.showCleanTitles },
+                    // KMK -->
+                    onClickCleanTitles = screenModel::cleanTitles.takeIf { nsfwEnabled && state.showCleanTitles },
+                    // KMK <--
                     onClickCollectRecommendations = screenModel::showRecommendationSearchDialog.takeIf { state.selection.size > 1 },
                     onClickAddToMangaDex = screenModel::syncMangaToDex.takeIf { state.showAddToMangadex },
                     // KMK -->

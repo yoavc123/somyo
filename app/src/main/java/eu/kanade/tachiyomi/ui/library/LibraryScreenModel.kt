@@ -167,6 +167,10 @@ class LibraryScreenModel(
     // KMK <--
 ) : StateScreenModel<LibraryScreenModel.State>(State()) {
 
+    // KMK -->
+    val nsfwEnabled = sourcePreferences.showNsfwSource
+    // KMK <--
+
     // SY -->
     val favoritesSync = FavoritesSyncHelper(preferences.context)
     val recommendationSearch = RecommendationSearchHelper(preferences.context)
@@ -746,7 +750,11 @@ class LibraryScreenModel(
             libraryPreferences.filterCompleted.changes(),
             libraryPreferences.filterIntervalCustom.changes(),
             // SY -->
-            libraryPreferences.filterLewd.changes(),
+            // KMK -->
+            libraryPreferences.filterLewd.changes().combine(nsfwEnabled.changes()) { filter, enabled ->
+                if (enabled) filter else TriState.DISABLED
+            },
+            // KMK <--
             // SY <--
             // KMK -->
             libraryPreferences.sourceBadge.changes(),

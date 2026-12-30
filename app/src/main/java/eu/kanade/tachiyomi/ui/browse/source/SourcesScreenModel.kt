@@ -63,6 +63,13 @@ class SourcesScreenModel(
     val useNewSourceNavigation by uiPreferences.useNewSourceNavigation.asState(screenModelScope)
 
     init {
+        // KMK -->
+        sourcePreferences.showNsfwSource.changes()
+            .onEach { enabled ->
+                mutableState.update { it.copy(nsfwEnabled = enabled, nsfwOnly = enabled && it.nsfwOnly) }
+            }
+            .launchIn(screenModelScope)
+        // KMK <--
         // SY -->
         combine(
             // KMK -->
@@ -216,7 +223,7 @@ class SourcesScreenModel(
 
     fun toggleNsfwOnly() {
         mutableState.update {
-            it.copy(nsfwOnly = !it.nsfwOnly)
+            it.copy(nsfwOnly = it.nsfwEnabled && !it.nsfwOnly)
         }
     }
     // KMK <--
@@ -243,6 +250,7 @@ class SourcesScreenModel(
         // SY <--
         // KMK -->
         val searchQuery: String? = null,
+        val nsfwEnabled: Boolean = false,
         val nsfwOnly: Boolean = false,
         // KMK <--
     ) {
