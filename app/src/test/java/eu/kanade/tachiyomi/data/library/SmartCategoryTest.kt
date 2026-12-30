@@ -7,6 +7,17 @@ import tachiyomi.domain.manga.model.Manga
 
 // KMK -->
 class SmartCategoryTest {
+    @Test
+    fun `custom rules support precedence references and stable identity`() {
+        val rules = SmartRules.parse("A = read > 0 OR total = 4 AND bookmarks > 0\nB = @A AND NOT (unread < 2)")
+        rules.first().matches(empty.copy(totalChapters = 4)) shouldBe false
+        rules.last().matches(empty.copy(totalChapters = 4, readCount = 1)) shouldBe true
+        rules.last().id shouldBe SmartRules.parse("B = read = 1").single().id
+        listOf("A = @A", "A = (read > 1", "A = read > 1 AND", "A = read = 1\nA = total > 0").forEach {
+            SmartRules.saved(it) shouldBe emptyList<SmartRule>()
+        }
+    }
+
     private val empty = LibraryManga(Manga.create(), emptyList(), 0, 0, 0, 0, 0, 0, 0, 0)
 
     private fun groups(item: LibraryManga) = SmartCategory.entries.filter { it.matches(item) }

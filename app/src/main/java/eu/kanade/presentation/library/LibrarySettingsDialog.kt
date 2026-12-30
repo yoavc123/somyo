@@ -466,6 +466,9 @@ private fun ColumnScope.GroupPage(
         }.toImmutableList()
     }
 
+    // KMK -->
+    SmartRuleEditor(screenModel.libraryPreferences.smartRules)
+    // KMK <--
     groups.fastForEach {
         IconItem(
             label = stringResource(it.nameRes),

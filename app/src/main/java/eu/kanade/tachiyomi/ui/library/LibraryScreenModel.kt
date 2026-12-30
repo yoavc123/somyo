@@ -273,7 +273,10 @@ class LibraryScreenModel(
                     ::Pair,
                 ),
                 // KMK <--
-            ) { (data, groupType, noActiveFilterOrSearch), (sort, showHiddenCategories, showEmptyCategoriesSearch), (filterCategory, includedCategories) ->
+                // KMK -->
+                libraryPreferences.smartRules.changes(),
+                // KMK <--
+            ) { (data, groupType, noActiveFilterOrSearch), (sort, showHiddenCategories, showEmptyCategoriesSearch), (filterCategory, includedCategories), rules ->
                 data.favorites
                     .applyGrouping(
                         data.categories,
@@ -284,6 +287,7 @@ class LibraryScreenModel(
                             groupType
                         },
                         showHiddenCategories,
+                        rules,
                         // KMK <--
                     )
                     .applySort(
@@ -563,6 +567,7 @@ class LibraryScreenModel(
         // KMK -->
         groupType: Int,
         showHiddenCategories: Boolean,
+        rules: String,
         // KMK <--
     ): Map<Category, List</* LibraryItem */ Long>> {
         // KMK -->
@@ -572,6 +577,9 @@ class LibraryScreenModel(
                     filter { rule.matches(it.libraryManga) }.map { it.id }.distinct()
                 }.mapKeys { (rule, _) ->
                     Category(rule.id, preferences.context.stringResource(rule.label), rule.ordinal.toLong(), 0, false)
+                } + eu.kanade.tachiyomi.data.library.SmartRules.saved(rules).mapIndexed { index, rule ->
+                    Category(rule.id, rule.name, index.toLong() + eu.kanade.tachiyomi.data.library.SmartCategory.entries.size, 0, false) to
+                        filter { rule.matches(it.libraryManga) }.map { it.id }.distinct()
                 }
             }
 

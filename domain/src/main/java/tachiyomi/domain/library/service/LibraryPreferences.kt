@@ -14,6 +14,10 @@ class LibraryPreferences(
     private val preferenceStore: PreferenceStore,
 ) {
 
+    // KMK -->
+    val smartRules = preferenceStore.getString("somyo_smart_rules")
+    // KMK <--
+
     val displayMode: Preference<LibraryDisplayMode> = preferenceStore.getObjectFromString(
         "pref_display_mode_library",
         LibraryDisplayMode.default,
