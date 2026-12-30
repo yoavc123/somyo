@@ -319,6 +319,22 @@
     <string name="reader_active">Current</string>
     <string name="reader_wait">Wait for the current restore, sync or library update to finish before switching profiles.</string>
     <string name="reader_failed">Could not save profile</string>
+    <!-- KMK storage -->
+    <string name="predictive_cache">Predictive offline caching</string>
+    <string name="predictive_details">After library updates on unmetered Wi-Fi with an empty queue, download ahead for up to three series based on local reading activity over 30 days. Budget checks use estimated sizes. Downloads stay until removed.</string>
+    <string name="predictive_depth">Unread chapters to keep per series</string>
+    <string name="storage_budget">Storage budgets</string>
+    <string name="budget_profile">This profile</string>
+    <string name="budget_help">Set a limit in MiB. Use 0 for unlimited or -1 to protect this scope from budget cleanup.</string>
+    <string name="budget_summary">Library downloads · used / limit in MiB. Tap to edit. Cleanup requires review and skips unread chapters, bookmarks and excluded categories.</string>
+    <string name="budget_search">Filter titles and categories</string>
+    <string name="budget_largest">Largest chapters first</string>
+    <string name="budget_oldest">Least recently read series first</string>
+    <string name="budget_error">Storage scan or cleanup failed. Check folder access.</string>
+    <string name="budget_confirm">Read chapters selected for deletion: %1$d. Protected downloads may keep usage above budget.</string>
+    <string name="budget_delete">Delete listed downloads</string>
+    <string name="budget_preview">Review cleanup</string>
+    <string name="budget_removed">Downloads deleted: %1$d</string>
     <!-- KMK end -->
     <!-- KMK smart categories -->
     <string name="smart_categories">Smart categories</string>

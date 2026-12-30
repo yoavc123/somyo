@@ -40,9 +40,33 @@ object SettingsDownloadScreen : SearchableSettings {
         val allCategories by getCategories.subscribe().collectAsState(initial = emptyList())
 
         val downloadPreferences = remember { Injekt.get<DownloadPreferences>() }
+        // KMK -->
+        val predictive by downloadPreferences.predictiveCache.collectAsState()
+        val depth by downloadPreferences.predictiveDepth.collectAsState()
+        var budgetOpen by rememberSaveable { mutableStateOf(false) }
+        if (budgetOpen) BudgetDialog(downloadPreferences, allCategories) { budgetOpen = false }
+        // KMK <--
         val parallelSourceLimit by downloadPreferences.parallelSourceLimit.collectAsState()
         val parallelPageLimit by downloadPreferences.parallelPageLimit.collectAsState()
         return listOf(
+            // KMK -->
+            Preference.PreferenceItem.TextPreference(
+                title = stringResource(KMR.strings.storage_budget),
+                onClick = { budgetOpen = true },
+            ),
+            Preference.PreferenceItem.SwitchPreference(
+                preference = downloadPreferences.predictiveCache,
+                title = stringResource(KMR.strings.predictive_cache),
+                subtitle = stringResource(KMR.strings.predictive_details),
+            ),
+            Preference.PreferenceItem.SliderPreference(
+                value = depth,
+                valueRange = 1..5,
+                enabled = predictive,
+                title = stringResource(KMR.strings.predictive_depth),
+                onValueChanged = { downloadPreferences.predictiveDepth.set(it) },
+            ),
+            // KMK <--
             Preference.PreferenceItem.SwitchPreference(
                 preference = downloadPreferences.downloadOnlyOverWifi,
                 title = stringResource(MR.strings.connected_to_wifi),

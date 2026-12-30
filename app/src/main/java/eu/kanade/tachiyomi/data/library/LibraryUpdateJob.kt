@@ -582,6 +582,14 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                 failedUpdates.size,
             )
         }
+        // KMK -->
+        try {
+            eu.kanade.tachiyomi.data.download.PredictiveCache(context).replenish()
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            logcat(LogPriority.ERROR, e)
+        }
+        // KMK <--
     }
 
     private fun downloadChapters(manga: Manga, chapters: List<Chapter>) {
