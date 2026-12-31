@@ -161,10 +161,8 @@ class DownloadManager(
      * @param chapter the downloaded chapter.
      * @return the list of pages from the chapter.
      */
-    // KMK -->
-    fun buildPageList(source: Source, manga: Manga, chapter: Chapter, directory: UniFile? = null): List<Page> {
-        val chapterDir = directory ?: provider.findChapterDir(
-            // KMK <--
+    fun buildPageList(source: Source, manga: Manga, chapter: Chapter): List<Page> {
+        val chapterDir = provider.findChapterDir(
             chapter.name,
             chapter.scanlator,
             chapter.url,
@@ -177,10 +175,6 @@ class DownloadManager(
             .filter { it.isFile && ImageUtil.isImage(it.name) { it.openInputStream() } }
 
         if (files.isEmpty()) {
-            // KMK -->
-            // A download may have been replaced between the initial probe and enumeration.
-            if (directory != null) return buildPageList(source, manga, chapter)
-            // KMK <--
             throw Exception(context.stringResource(MR.strings.page_list_empty_error))
         }
 

@@ -74,10 +74,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.dropWhile
-import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -187,9 +185,7 @@ class LibraryScreenModel(
         screenModelScope.launchIO {
             combine(
                 combine(
-                    // KMK -->
-                    state.map { it.searchQuery }.libraryInput(),
-                    // KMK <--
+                    state.map { it.searchQuery }.distinctUntilChanged().debounce(SEARCH_DEBOUNCE_MILLIS),
                     getCategories.subscribe(),
                     getFavoritesFlow(),
                     ::Triple,
@@ -1906,17 +1902,3 @@ class LibraryScreenModel(
     }
     // KMK <--
 }
-
-// KMK -->
-// The initial unfiltered library has no user input to wait for.
-internal fun Flow<String?>.libraryInput(): Flow<String?> = flow {
-    var firstEmission = true
-    emitAll(
-        this@libraryInput.distinctUntilChanged().debounce { query ->
-            val initialLibrary = firstEmission && query == null
-            firstEmission = false
-            if (initialLibrary) 0L else SEARCH_DEBOUNCE_MILLIS
-        },
-    )
-}
-// KMK <--

@@ -492,12 +492,11 @@ class MainActivity : BaseActivity() {
             // SY <--
         }
 
-        // KMK -->
-        val deadline = android.os.SystemClock.uptimeMillis() + SPLASH_MAX_DURATION
+        val startTime = System.currentTimeMillis()
         splashScreen?.setKeepOnScreenCondition {
-            !ready && android.os.SystemClock.uptimeMillis() < deadline
+            val elapsed = System.currentTimeMillis() - startTime
+            elapsed <= SPLASH_MIN_DURATION || (!ready && elapsed <= SPLASH_MAX_DURATION)
         }
-        // KMK <--
         setSplashScreenExitAnimation(splashScreen)
 
         if (isLaunch && libraryPreferences.autoClearChapterCache.get()) {
@@ -808,6 +807,7 @@ class MainActivity : BaseActivity() {
 }
 
 // Splash screen
+private const val SPLASH_MIN_DURATION = 500 // ms
 private const val SPLASH_MAX_DURATION = 5000 // ms
 private const val SPLASH_EXIT_ANIM_DURATION = 400L // ms
 
