@@ -28,9 +28,6 @@ import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.download.DownloadCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
-// KMK -->
-import eu.kanade.tachiyomi.data.library.SmartCategory
-// KMK <--
 import eu.kanade.tachiyomi.data.track.TrackStatus
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.source.Source
@@ -572,7 +569,7 @@ class LibraryScreenModel(
         // KMK -->
         when (groupType) {
             LibraryGroup.SMART -> {
-                return SmartCategory.entries.associateWith { rule ->
+                return eu.kanade.tachiyomi.data.library.SmartCategory.entries.associateWith { rule ->
                     filter { rule.matches(it.libraryManga) }.map { it.id }.distinct()
                 }.mapKeys { (rule, _) ->
                     Category(rule.id, preferences.context.stringResource(rule.label), rule.ordinal.toLong(), 0, false)
