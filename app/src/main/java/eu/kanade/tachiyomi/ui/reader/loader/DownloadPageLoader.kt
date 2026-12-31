@@ -45,9 +45,7 @@ internal class DownloadPageLoader(
         return if (chapterPath?.isFile == true) {
             getPagesFromArchive(chapterPath)
         } else {
-            // KMK -->
-            getPagesFromDirectory(chapterPath)
-            // KMK <--
+            getPagesFromDirectory()
         }
     }
 
@@ -61,10 +59,8 @@ internal class DownloadPageLoader(
         return loader.getPages()
     }
 
-    // KMK -->
-    private fun getPagesFromDirectory(directory: UniFile?): List<ReaderPage> {
-        val pages = downloadManager.buildPageList(source, manga, chapter.chapter.toDomainChapter()!!, directory)
-        // KMK <--
+    private fun getPagesFromDirectory(): List<ReaderPage> {
+        val pages = downloadManager.buildPageList(source, manga, chapter.chapter.toDomainChapter()!!)
         return pages.map { page ->
             ReaderPage(page.index, page.url, page.imageUrl) {
                 context.contentResolver.openInputStream(page.uri ?: Uri.EMPTY)!!
