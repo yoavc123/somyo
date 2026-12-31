@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.stateIn
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
 
-// Reuse the authenticated, profile-scoped source switch so existing opt-outs survive upgrades.
+// Reuse the profile-scoped source switch so existing opt-outs survive upgrades.
 fun PreferenceStore.nsfwFeatures() = getBoolean("show_nsfw_source", true)
 
 internal class NsfwPreferences(store: PreferenceStore) {
